@@ -378,11 +378,12 @@ export const TASKBAR_HEIGHT = 30;
 export const PACKAGE_DATA = {
   alias: "daedalOS",
   author: {
-    email: "dustinbrett@gmail.com",
-    name: "Dustin Brett",
-    npub: "npub10l3amzckl56834tgsvdafrg5dtux9aam9maqvudjfsjtnjjdduaqj0sehy",
-    url: "https://dustinbrett.com",
+    email: "",
+    name: "Kirayu",
+    npub: "",
+    url: "https://shinkirayu.github.io",
   },
+
   description: "Desktop environment in the browser",
   license: "MIT",
   version: "2.0.0",
