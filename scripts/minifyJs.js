@@ -64,7 +64,8 @@ const minifyJsFiles = (path) =>
           if (entry.startsWith("index-")) {
             const changedCode = inlineIndexWorkers(minifiedJs);
 
-            if (minifiedJs === changedCode) {
+            // nothing to inline is fine (the taskbar clock no longer uses a worker)
+            if (minifiedJs === changedCode && /new Worker\(/.test(minifiedJs)) {
               throw new Error("Inlining worker failed!");
             }
 
