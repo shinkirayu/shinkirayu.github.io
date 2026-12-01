@@ -449,7 +449,6 @@ const useWallpaper = (
 
         const applyWallpaper = (url: string): void => {
           const repeat = newWallpaperFit === "tile" ? "repeat" : "no-repeat";
-          const isTopWindow = window === window.top;
           const isAfterNextBackground = isBeforeBg();
 
           document.documentElement.style.setProperty(
@@ -461,7 +460,7 @@ const useWallpaper = (
             `url(${CSS.escape(
               url
             )}) ${positionSize} ${repeat} fixed border-box border-box ${
-              isTopWindow ? colors.background : colors.text
+              colors.background
             }`
           );
           document.documentElement.style.setProperty(
@@ -472,13 +471,6 @@ const useWallpaper = (
             "--before-background-opacity",
             isAfterNextBackground ? "0" : "1"
           );
-
-          if (!isTopWindow) {
-            document.documentElement.style.setProperty(
-              "--background-blend-mode",
-              "difference"
-            );
-          }
         };
 
         if (fallbackBackground) {

@@ -1,0 +1,1193 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kirayu — systems, design and motion</title>
+<meta name="description" content="Kirayu's portfolio: desktop apps and automation, graphic design and motion graphics.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-11 -8 64 64'%3E%3Crect x='-11' y='-8' width='64' height='64' rx='0' fill='%2312151c'/%3E%3Cpath fill='%23fff' d='M1.6 10.7C2.2 8.4 2.9 5.5 4.5.5c4.8.4 9.6.8 14.4 1.2-2.5 4.3-3.3 8.3-3.3 13.5 3.5-3.6 8.3-10.7 13.5-18.6 4.4 7 8.7 12.7 12.9 17.2l-11.8 5.6L42 40.5c-3.8 2.3-7.4 4.5-10.7 6.4-3.4-8.7-6.8-16.7-10.3-23.4l-5.1 2.4c-.6 4.5-2.1 6.8-6.8 10.1 2.3.8 6.2.6 10.8-.2l-5.7 10.4C9.4 44.8 4.8 44 0 43.8c6.8-6 8.1-16 8.1-31.5v-2.1c-1.8-.1-3.9.1-6.5.5Zm14.1 9.6c7.2-3.2 11.6-6 13-7-2.2-1.8-3.7-4.2-4-5.1l-9.1 11.1c0 .4 0 .7.1 1Z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+  /* colours of the Kirayu Tracker app */
+  :root {
+    --bg: #12151c; --panel: #171b24; --deep: #0c0f15; --side: #0d1016; --ink: #f2f4f9; --body: #aab1c2; --muted: #7d869a;
+    --blue: #0953fe; --blue-text: #5c8bff; --green: #4fd69c; --amber: #f2b45a; --line: rgba(148,163,184,.14); --line-2: rgba(148,163,184,.26);
+    --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--ink); font-family: Inter, "Segoe UI", system-ui, sans-serif; line-height: 1.6; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+  a { color: inherit; text-decoration: none; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--blue-text); outline-offset: 2px; }
+
+  /* title bar: on load the K draws in the middle of the screen, then docks at its left like in the app */
+  .mark { position: fixed; z-index: 25; top: 12px; left: 18px; width: 20px; height: 20px; color: #fff; animation: dock .9s 3.9s cubic-bezier(.7,0,.2,1) both; }
+  .mark svg { display: block; width: 100%; height: 100%; overflow: visible; fill: currentColor; }
+  .mark path { stroke: currentColor; stroke-width: .5; stroke-dasharray: 1; animation: draw 1.5s ease both, fill 1.9s ease both; }
+  @keyframes dock { from { top: calc(50% - 90px); left: calc(50% - 80px); width: 160px; height: 180px; } }
+  @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes fill { 0%, 55% { fill-opacity: 0; } 100% { fill-opacity: 1; } }
+  @keyframes appear { from { opacity: 0; visibility: hidden; } }
+  /* the tagline: random characters under the K settle into the words, then it blurs away */
+  .tagline { position: fixed; z-index: 25; top: calc(50% + 108px); left: 0; right: 0; opacity: 0; pointer-events: none; text-align: center; white-space: nowrap;
+             font: 200 clamp(20px, 2.4vw, 30px)/1.5 "Outfit", Inter, sans-serif; letter-spacing: .01em; animation: show .01s 1.75s forwards, leave .4s 3.75s ease-in forwards; }
+  .tagline .w { display: inline-block; font-style: normal; }
+  .tagline em { color: crimson; font-weight: 300; }
+  .tagline .c { display: inline-block; white-space: pre; color: var(--muted); }
+  .tagline .c.done { color: inherit; }
+  @keyframes show { to { opacity: 1; } }
+  @keyframes leave { from { opacity: 1; } to { opacity: 0; translate: 0 -16px; filter: blur(7px); } }
+  main { padding: 0 clamp(18px, 5vw, 56px); animation: appear .7s 4.55s both; }
+
+  section, footer { max-width: 1160px; margin: 0 auto; }
+  section { padding: 76px 0 0; scroll-margin-top: 30px; }
+
+  /* opening */
+  h1, h2 { font-weight: 500; letter-spacing: -.035em; }
+  .btn { display: inline-block; padding: 11px 22px; font-size: 13.5px; font-weight: 600; border: 1px solid var(--line-2); transition: background .15s, border-color .15s, translate .15s; }
+  .btn:hover { border-color: var(--blue); translate: 0 -2px; }
+  .btn.main { background: var(--blue); border-color: var(--blue); }
+
+  /* section headings */
+  .head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 34px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+  h2 { font-size: clamp(32px, 4.6vw, 56px); line-height: 1.08; }
+  .num { font: 600 12px var(--mono); color: var(--blue-text); letter-spacing: .1em; }
+
+  /* a case study: title, facts, the demo on a stage, then problem, approach, result */
+  .case { display: none; max-width: 1160px; margin: 0 auto; padding-top: 84px; }
+  .case.open { display: block; animation: rise .5s cubic-bezier(.2,.8,.2,1) backwards; }
+  .reading .home { display: none; }
+  @keyframes rise { from { opacity: 0; transform: translateY(24px); } }
+  .back { font-size: 13px; font-weight: 600; color: var(--blue-text); }
+  .case > header { margin-top: 26px; }
+  .case > header h2 { font-size: clamp(40px, 6.4vw, 80px); }
+  .case > header p { max-width: 640px; margin-top: 14px; font-size: 17px; color: var(--body); }
+  .meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin-top: 30px; border-block: 1px solid var(--line); }
+  .meta div { padding: 14px 18px 14px 0; }
+  .meta dt, .case h3, .group h3, .kit dt { font: 600 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  .meta dd { margin-top: 3px; font-size: 14px; font-weight: 600; }
+  .meta a { color: var(--blue-text); }
+  .stage { display: flex; justify-content: center; margin-top: 30px; padding: clamp(14px, 4vw, 48px); background: var(--deep); border: 1px solid var(--line); }
+  .stage .win { width: 100%; max-width: 900px; }
+  #bmo { max-width: 440px; }
+  .case .band { margin-top: 46px; }
+  .detail { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: clamp(20px, 4vw, 56px); margin-top: 52px; }
+  .detail h3 { margin-bottom: 12px; }
+  .does { list-style: none; }
+  .does li { position: relative; padding: 9px 0 9px 22px; font-size: 14px; border-top: 1px solid var(--line); }
+  .does li::before { content: ""; position: absolute; left: 0; top: 16px; width: 9px; height: 9px; background: var(--blue); clip-path: polygon(0 0, 100% 15%, 35% 100%); }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; }
+  .tags li { padding: 2px 9px; font: 11px var(--mono); color: #fff; background: var(--blue); border-radius: 0; }
+
+  /* demo windows */
+  .win { overflow: hidden; background: var(--bg); border: 1px solid var(--line-2); border-radius: 0; box-shadow: 0 30px 70px rgba(0,0,0,.45), 0 0 0 6px rgba(9,83,254,.06); font-size: 12px; }
+  .bar { display: flex; align-items: center; gap: 9px; height: 32px; padding: 0 12px; color: var(--muted); background: var(--deep); border-bottom: 1px solid var(--line); font-size: 11px; }
+  .bar svg { width: 13px; height: 13px; fill: #fff; }
+  .bar .demo { margin-left: auto; font: 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+  .app { display: grid; grid-template-columns: 42px minmax(0, 1fr); }
+  .side { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 12px 0; background: var(--side); border-right: 1px solid var(--line); }
+  .side i { width: 20px; height: 20px; border-radius: 0; background: var(--panel); border: 1px solid var(--line); }
+  .side i.on { background: var(--blue); border-color: var(--blue); }
+  .pane { padding: 12px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+  .stats div { padding: 9px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 0; }
+  .stats b { display: block; font-size: 19px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+  .stats span { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .row { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 92px; align-items: center; gap: 8px; padding: 7px 10px; border-top: 1px solid var(--line); transition: background .4s; }
+  .row b { font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .row span { color: var(--muted); font: 10.5px var(--mono); overflow: hidden; white-space: nowrap; }
+  .pill { justify-self: end; padding: 1px 9px; font-style: normal; font-size: 10.5px; font-weight: 600; border: 1px solid currentColor; border-radius: 0; }
+  .pill[data-s="Online"] { color: var(--green); }
+  .pill[data-s="Offline"] { color: #ff7b89; }
+  .pill[data-s="Relaunching"] { color: var(--amber); animation: pulse 1s ease-in-out infinite alternate; }
+  .row.hot { background: rgba(9,83,254,.12); }
+  @keyframes pulse { to { opacity: .45; } }
+
+  .flow { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); min-height: 330px; }
+  .chat { display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; padding: 14px; border-right: 1px solid var(--line); }
+  .msg { max-width: 88%; padding: 8px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 0; animation: pop .35s cubic-bezier(.2,.9,.3,1.3) both; }
+  .msg.me { align-self: flex-end; background: var(--blue); border-color: var(--blue); border-radius: 0; }
+  @keyframes pop { from { opacity: 0; transform: translateY(10px) scale(.94); } }
+  .steps { list-style: none; padding: 16px 14px; counter-reset: s; }
+  .steps li { position: relative; padding: 0 0 22px 30px; color: var(--muted); transition: color .3s; counter-increment: s; }
+  .steps li::before { content: counter(s); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 19px; height: 19px; font: 600 10px var(--mono); border: 1px solid var(--line-2); border-radius: 0; background: var(--bg); transition: background .3s, border-color .3s; }
+  .steps li::after { content: ""; position: absolute; left: 9px; top: 21px; bottom: 2px; width: 1px; background: var(--line-2); transition: background .3s; }
+  .steps li:last-child::after { display: none; }
+  .steps li.done { color: var(--ink); }
+  .steps li.done::before { content: "✓"; color: #fff; background: var(--blue); border-color: var(--blue); }
+  .steps li.done::after { background: var(--blue); }
+  .steps li.now { color: #fff; }
+  .steps li.now::before { border-color: var(--blue); box-shadow: 0 0 0 4px rgba(9,83,254,.25); }
+
+  /* CCTV demo: drawn camera views, click one to enlarge */
+  .feeds { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: #000; }
+  .feed { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #10161a; border-radius: 0; }
+  .feed svg { display: block; width: 100%; height: 100%; fill: none; stroke: #5d7f86; stroke-width: 1.2; transition: opacity .3s; }
+  .feed .move { fill: #8fb4ba; stroke: none; animation: pace var(--t, 9s) ease-in-out infinite alternate; }
+  .feed::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(transparent 0 2px, rgba(0,0,0,.22) 2px 3px); pointer-events: none; }
+  .feed .name, .feed time, .feed .note { position: absolute; z-index: 1; font: 10px var(--mono); color: #dfe9ee; text-shadow: 0 1px 3px #000; }
+  .feed .name { top: 7px; left: 9px; display: flex; align-items: center; gap: 6px; }
+  .feed .name::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+  .feed time { right: 9px; bottom: 6px; }
+  .feed .note { inset: 0; display: grid; place-items: center; opacity: 0; }
+  .feed[data-s="offline"] .name::before { background: #ff6b7a; }
+  .feed[data-s="finding"] .name::before { background: var(--amber); }
+  .feed:is([data-s="offline"], [data-s="finding"]) svg { opacity: .12; }
+  .feed:is([data-s="offline"], [data-s="finding"]) .note { opacity: 1; }
+  .feeds.one .feed { display: none; }
+  .feeds.one .feed.big { display: block; grid-column: 1 / -1; }
+  @keyframes pace { from { translate: -26px 0; } to { translate: 58px 0; } }
+
+  /* BMO demo: his own face frames on a drawn BMO, the buttons pick a face */
+  .bmo { padding: 22px 22px 26px; background: #63a89c; }
+  .screen { width: 100%; aspect-ratio: 5 / 3; border: 5px solid #3d746b; border-radius: 0; background: #c9e4c3 url(work/bmo/faces.png) 0 0 / 600% 1000% no-repeat; }
+  .state { margin-top: 8px; text-align: center; font: 600 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: #123c35; }
+  .pad { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 14px; }
+  .dpad { display: grid; grid-template-columns: repeat(3, 26px); grid-template-rows: repeat(3, 26px); }
+  .dpad button { background: #f2c230; }
+  .dpad button:nth-child(1) { grid-area: 1 / 2; border-radius: 0; }
+  .dpad button:nth-child(2) { grid-area: 2 / 1; border-radius: 0; }
+  .dpad button:nth-child(3) { grid-area: 2 / 3; border-radius: 0; }
+  .dpad button:nth-child(4) { grid-area: 3 / 2; border-radius: 0; }
+  .dpad::after { content: ""; grid-area: 2 / 2; background: #f2c230; }
+  .round { display: flex; align-items: flex-end; gap: 14px; }
+  .round button:nth-child(1) { width: 34px; height: 32px; background: #3f7fd6; clip-path: polygon(50% 0, 100% 100%, 0 100%); margin-bottom: 30px; }
+  .round button:nth-child(2) { width: 54px; height: 54px; background: #d63d3d; border-radius: 50%; }
+  .round button:nth-child(3) { width: 28px; height: 28px; background: #5fc04a; border-radius: 50%; margin-bottom: 40px; }
+  .bmo button { transition: transform .1s, filter .15s; box-shadow: 0 3px 0 rgba(0,0,0,.18); }
+  .bmo button:hover { filter: brightness(1.12); }
+  .bmo button:active { transform: translateY(2px); box-shadow: none; }
+  .credit { margin-top: 16px; font-size: 12px; color: var(--muted); }
+  .credit a { color: var(--blue-text); }
+  .gallery.motion > .piece:only-child { grid-column: 1 / -1; }
+
+  /* delivery statistics */
+  .band { grid-column: 1 / -1; order: 3; }
+  .facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+  .facts div { display: flex; flex-direction: column-reverse; justify-content: flex-end; padding: 18px 20px; background: var(--panel); }
+  .facts dd { font-size: clamp(26px, 3.4vw, 40px); font-weight: 700; letter-spacing: -.02em; line-height: 1.2; }
+  .facts dt { font-size: 12px; color: var(--muted); }
+  .charts { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 14px; margin-top: 14px; }
+  .charts figure { padding: 16px 20px 12px; background: var(--panel); border: 1px solid var(--line); }
+  .charts figcaption { font-size: 13px; font-weight: 600; }
+  .plot { display: flex; align-items: flex-end; gap: 10px; height: 170px; margin: 12px 0 22px; padding-top: 18px; border-bottom: 1px solid var(--line-2); }
+  .plot.hours { gap: 2px; }
+  .col { position: relative; display: flex; flex: 1; align-items: flex-end; justify-content: center; height: 100%; }
+  .col i { display: block; width: 100%; max-width: 38px; min-height: 2px; background: var(--blue); transform-origin: bottom; transition: transform .8s cubic-bezier(.2,.8,.2,1), filter .15s; }
+  .col:hover i, .col:focus-visible i { filter: brightness(1.45); }
+  .js .band:not(.in) .col i { transform: scaleY(0); }
+  .col b { position: absolute; font-size: 11px; font-weight: 600; font-style: normal; translate: 0 -4px; }
+  .col small { position: absolute; top: 100%; padding-top: 5px; font: 10px var(--mono); color: var(--muted); white-space: nowrap; }
+  .col::after { content: attr(data-tip); position: absolute; z-index: 2; bottom: calc(var(--h) + 20px); left: 50%; translate: -50% 0; padding: 4px 9px; font-size: 11px; white-space: nowrap; background: var(--deep); border: 1px solid var(--line-2); opacity: 0; pointer-events: none; transition: opacity .12s; }
+  .col:hover::after, .col:focus-visible::after { opacity: 1; }
+  .col:first-child::after { left: 0; translate: 0 0; }
+  .col:last-child::after { left: auto; right: 0; translate: 0 0; }
+  .source { margin-top: 10px; font-size: 12px; color: var(--muted); }
+  details { margin-top: 6px; font-size: 12px; color: var(--muted); }
+  summary { cursor: pointer; color: var(--blue-text); }
+  .tables { display: flex; flex-wrap: wrap; gap: 30px; margin-top: 10px; }
+  .tables table { align-self: flex-start; border-collapse: collapse; }
+  .tables th, .tables td { padding: 3px 18px 3px 0; text-align: left; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+
+  /* BMO's modes: assistant, photobooth, game */
+  .modes { display: flex; gap: 4px; margin-bottom: 12px; }
+  .bmo .modes button { flex: 1; padding: 6px; font-size: 12px; font-weight: 600; color: #123c35; background: rgba(255,255,255,.22); }
+  .bmo .modes button[aria-pressed="true"] { color: #eafaf1; background: #123c35; }
+  .screen { position: relative; overflow: hidden; }
+  .screen canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; background: #c9e4c3; }
+  .screen b { position: absolute; inset: 0; display: grid; place-items: center; font: 600 64px var(--mono); color: #123c35; pointer-events: none; }
+  .screen b.flash { background: #fff; }
+  .screen p { position: absolute; inset: auto 8px 8px 8px; padding: 6px 10px; font: 600 12px var(--mono); text-align: center; color: #eafaf1; background: #123c35; }
+  .screen p:empty { display: none; }
+  .printer { height: 74px; margin-top: 10px; padding: 0 10%; border-top: 5px solid #3d746b; overflow: hidden; }
+  #strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 5px; background: #f6f4ee; translate: 0 -110%; transition: translate 1.6s steps(14); }
+  #strip.out { translate: 0 0; }
+  #strip i { aspect-ratio: 5 / 3; background: url(work/bmo/faces.png) 0 0 / 600% 1000% no-repeat; filter: grayscale(1) contrast(1.5); }
+
+  /* games: real captures */
+  .shot { aspect-ratio: 16 / 9; background: #000; }
+  .shot > * { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .shot > [hidden] { display: none; }
+  .swap { display: flex; gap: 2px; margin-left: auto; }
+  .swap button { padding: 3px 10px; font-size: 11px; color: var(--muted); }
+  .swap button[aria-pressed="true"] { color: #fff; background: var(--blue); }
+
+  /* ---- selected work: one card per project ---- */
+  .filters { display: flex; flex-wrap: wrap; gap: 6px; }
+  .filters button { padding: 7px 14px; font-size: 12.5px; font-weight: 600; color: var(--body); background: var(--panel); border: 1px solid var(--line); transition: background .15s, color .15s; }
+  .filters button:hover { color: #fff; border-color: var(--line-2); }
+  .filters button[aria-pressed="true"] { color: #fff; background: var(--blue); border-color: var(--blue); }
+  kbd { padding: 1px 6px; font: 10.5px var(--mono); color: var(--body); border: 1px solid var(--line-2); }
+  .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+  .card { display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); transition: border-color .2s, translate .25s cubic-bezier(.2,.8,.2,1); }
+  .card[hidden] { display: none; }
+  .card:hover, .card:focus-visible { border-color: var(--blue); translate: 0 -5px; }
+  .art { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; background: var(--deep); border-bottom: 1px solid var(--line); }
+  .art > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .art > img, .art > video { object-fit: cover; transition: scale .6s cubic-bezier(.2,.8,.2,1); }
+  .card:hover .art > img, .card:hover .art > video { scale: 1.05; }
+  .info { display: flex; flex: 1; flex-direction: column; gap: 8px; padding: 18px 20px 20px; }
+  .name { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .name b { font-size: 20px; letter-spacing: -.01em; }
+  .name small { font: 11px var(--mono); color: var(--muted); }
+  .line { flex: 1; font-size: 14px; color: var(--body); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .chips span { padding: 2px 9px; font: 11px var(--mono); color: var(--blue-text); border: 1px solid var(--line-2); }
+  .t-rows { display: grid; align-content: center; gap: 8px; padding: 0 9%; }
+  .t-rows i { display: flex; align-items: center; justify-content: space-between; height: 30px; padding: 0 12px; font: normal 11px var(--mono); color: var(--body); background: var(--panel); border: 1px solid var(--line); }
+  .t-rows u { width: 46px; height: 10px; background: var(--green); animation: drop 6.5s var(--d) steps(1) infinite; }
+  @keyframes drop { 0% { background: var(--green); } 55% { background: #ff6b7a; } 68% { background: var(--amber); } 84% { background: var(--green); } }
+  .t-count { display: block; padding: 18px; }
+  .t-count b { display: block; font-size: 58px; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .t-count small { font-size: 12px; color: var(--muted); }
+  .t-steps { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-top: 16px; }
+  .t-steps i { height: 6px; background: var(--line-2); animation: step 4.8s steps(1) infinite; }
+  .t-steps i:nth-child(2) { animation-name: step2; } .t-steps i:nth-child(3) { animation-name: step3; } .t-steps i:nth-child(4) { animation-name: step4; } .t-steps i:nth-child(5) { animation-name: step5; } .t-steps i:nth-child(6) { animation-name: step6; }
+  @keyframes step { 8%, 92% { background: var(--blue); } } @keyframes step2 { 22%, 92% { background: var(--blue); } } @keyframes step3 { 36%, 92% { background: var(--blue); } }
+  @keyframes step4 { 50%, 92% { background: var(--blue); } } @keyframes step5 { 64%, 92% { background: var(--blue); } } @keyframes step6 { 78%, 92% { background: var(--green); } }
+  .t-bmo i { display: block; width: 100%; aspect-ratio: 5 / 3; border: 5px solid #3d746b; background: #c9e4c3 url(work/bmo/faces.png) 0 0 / 600% 1000% no-repeat; animation: frames .9s steps(1) infinite, moods 12s steps(1) infinite; }
+  @keyframes frames { 0% { background-position-x: 0%; } 16% { background-position-x: 20%; } 33% { background-position-x: 40%; } 50% { background-position-x: 60%; } 66% { background-position-x: 80%; } 83% { background-position-x: 100%; } }
+  @keyframes moods { 0% { background-position-y: 0%; } 20% { background-position-y: 44.444%; } 40% { background-position-y: 66.667%; } 60% { background-position-y: 77.778%; } 80% { background-position-y: 22.222%; } }
+  .t-cams { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 3px; height: 100%; padding: 3px; background: #000; }
+  .t-cams svg { width: 100%; height: 100%; min-height: 0; background: #10161a; fill: none; stroke: #5d7f86; stroke-width: 1.4; }
+  .t-cams .move { fill: #8fb4ba; stroke: none; animation: pace var(--t, 9s) ease-in-out infinite alternate; }
+  .t-count { display: flex; flex-direction: column; justify-content: center; padding: 0 12%; }
+  .t-count b { font-size: clamp(60px, 8vw, 100px); }
+  .t-bmo { display: grid; place-items: center; background: #63a89c; }
+  .t-bmo i { width: 52%; }
+
+  /* design, about, contact */
+  .group + .group { margin-top: 40px; }
+  .group[hidden] { display: none; }
+  .group h3 { margin-bottom: 12px; }
+
+  /* ---- finding the way around ---- */
+  #find { width: min(560px, 92vw); margin-top: 12vh; }
+  #find input { width: 100%; padding: 16px 18px; font-family: inherit; font-size: 16px; color: var(--ink); background: transparent; border: 0; border-bottom: 1px solid var(--line-2); outline: 0; }
+  #results { max-height: 50vh; overflow: auto; list-style: none; }
+  #results li button { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; padding: 11px 18px; text-align: left; font-weight: 600; color: var(--ink); }
+  #results li button small { font: 11px var(--mono); font-weight: 400; color: var(--muted); }
+  #results li button[aria-selected="true"] { background: var(--blue); }
+  #results li button[aria-selected="true"] small { color: #dbe6ff; }
+  #results .none { padding: 14px 18px; font-size: 13px; color: var(--muted); }
+  #find p span { font-size: 11px; color: var(--muted); }
+  @media (max-width: 860px) {
+    .detail { grid-template-columns: minmax(0, 1fr); }
+    .story > div { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .head { flex-direction: column; align-items: flex-start; }
+  }
+  @media (max-width: 720px) {
+    .cards { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 560px) {
+  }
+
+  /* galleries, filled from works.js */
+  .gallery { columns: 3 250px; column-gap: 14px; }
+  .gallery.motion { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 14px; }
+  .piece { position: relative; display: block; width: 100%; margin-bottom: 14px; overflow: hidden; break-inside: avoid; text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 0; transition: border-color .2s; }
+  .motion .piece { margin: 0; aspect-ratio: 16 / 9; }
+  .piece:hover { border-color: var(--blue); }
+  .piece img, .piece video { display: block; width: 100%; transition: transform .5s cubic-bezier(.2,.8,.2,1); }
+  .motion .piece img, .motion .piece video { height: 100%; object-fit: cover; }
+  .piece:hover img, .piece:hover video { transform: scale(1.04); }
+  .piece figcaption { position: absolute; inset: auto 0 0 0; display: flex; justify-content: space-between; gap: 10px; padding: 34px 14px 11px; font-size: 13px; font-weight: 600; background: linear-gradient(transparent, rgba(6,8,12,.9)); opacity: 0; translate: 0 8px; transition: .25s; }
+  .piece figcaption { opacity: 1; translate: 0 0; }
+  .piece figcaption small { font: 11px var(--mono); color: var(--body); }
+  .piece:hover figcaption, .piece:focus-visible figcaption { opacity: 1; translate: 0 0; }
+  @media (hover: none) { .piece figcaption { opacity: 1; translate: 0 0; } }
+  dialog { max-width: min(1200px, 94vw); max-height: 92vh; margin: auto; padding: 0; color: var(--ink); background: var(--deep); border: 1px solid var(--line-2); border-radius: 0; overflow: hidden; }
+  dialog::backdrop { background: rgba(5,7,11,.88); backdrop-filter: blur(6px); }
+  dialog img, dialog video { display: block; max-width: min(1200px, 94vw); max-height: calc(92vh - 50px); margin: auto; }
+  dialog p { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 12px 16px; font-size: 13px; }
+  dialog button { color: var(--blue-text); font-weight: 600; }
+
+  /* room */
+  .window { overflow: hidden; border: 1px solid var(--line-2); border-radius: 0; box-shadow: 0 30px 70px rgba(0,0,0,.45); }
+  .window iframe { display: block; width: 100%; aspect-ratio: 836 / 470; border: 0; background: #07060b; }
+  .window .bar { height: 40px; font-size: 12.5px; }
+  .window .bar a { margin-left: auto; font-weight: 600; color: var(--blue-text); }
+
+
+  .js .reveal { opacity: 0; translate: 0 36px; transition: opacity .7s, translate .7s cubic-bezier(.2,.8,.2,1); }
+  .js .reveal.in { opacity: 1; translate: 0 0; }
+
+  @media (max-width: 860px) {
+    .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .charts { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 560px) {
+    .flow { grid-template-columns: minmax(0, 1fr); }
+    .chat { min-height: 270px; border-right: 0; border-bottom: 1px solid var(--line); }
+    .row { grid-template-columns: minmax(0, 1fr) 92px; }
+    .row span { display: none; }
+    .stats b { font-size: 16px; }
+    .stats span { font-size: 8.5px; }
+  }
+  /* ---- the page frame: dot grid, a shade under the K, reading progress, the dock ---- */
+  body { background-image: radial-gradient(rgba(148,163,184,.13) 1px, transparent 1.6px); background-size: 24px 24px; }
+  body::before { content: ""; position: fixed; z-index: 18; inset: 0 0 auto 0; height: 64px; pointer-events: none; background: linear-gradient(var(--bg) 25%, transparent); animation: appear .6s 4.5s both; }
+  body::after { content: ""; position: fixed; z-index: 30; left: 0; top: 0; width: 100%; height: 2px; background: var(--blue); transform-origin: left; scale: var(--read, 0) 1; }
+  .dock { position: fixed; z-index: 20; left: 50%; bottom: 14px; translate: -50% 0; display: flex; gap: 2px; padding: 5px; background: rgba(12,15,21,.9); border: 1px solid var(--line-2); box-shadow: 0 14px 34px rgba(0,0,0,.5); backdrop-filter: blur(10px); animation: appear .6s 4.5s both; }
+  .dock a, .dock button { position: relative; display: grid; place-items: center; width: 42px; height: 38px; color: var(--muted); transition: color .15s, background .15s; }
+  .dock a:hover, .dock button:hover { color: #fff; background: var(--panel); }
+  .dock a[aria-current] { color: #fff; background: var(--blue); }
+  .dock svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; }
+  .dock [data-name]::after { content: attr(data-name); position: absolute; bottom: calc(100% + 12px); left: 50%; translate: -50% 4px; padding: 4px 9px; font-size: 11px; white-space: nowrap; color: #fff; background: var(--deep); border: 1px solid var(--line-2); opacity: 0; pointer-events: none; transition: .15s; }
+  .dock [data-name]:hover::after, .dock [data-name]:focus-visible::after { opacity: 1; translate: -50% 0; }
+  .corner { position: fixed; z-index: 20; top: 10px; right: 14px; padding: 6px 12px; font-size: 12px; font-weight: 600; color: var(--body); background: var(--deep); border: 1px solid var(--line); animation: appear .6s 4.5s both; }
+  .corner:hover { color: #fff; border-color: var(--blue); }
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
+  .kicker { display: flex; align-items: center; gap: 10px; font: 600 11px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .kicker::before { content: ""; width: 24px; height: 2px; background: var(--blue); }
+  section { scroll-margin-top: 20px; padding-top: 110px; }
+
+  /* ---- the first screen: the name runs behind my room ---- */
+  .hero { position: relative; height: 100svh; min-height: 620px; margin: 0 calc(-1 * clamp(18px, 5vw, 56px)); overflow: hidden; --big: clamp(104px, 17vw, 250px); }
+  .hello { position: absolute; left: clamp(18px, 5vw, 56px); top: 66px; font-size: 14px; color: var(--muted); }
+  .run { position: absolute; left: 0; width: 100%; overflow: hidden; white-space: nowrap; }
+  .run > div { display: inline-flex; align-items: center; animation: slide 46s linear infinite; }
+  @keyframes slide { to { translate: -50% 0; } }
+  .run span { display: flex; align-items: center; }
+  .run span::after { content: ""; width: .09em; height: .09em; min-width: 4px; min-height: 4px; margin: 0 .35em; background: var(--blue); }
+  .names { top: calc(12svh - .1em); font-size: var(--big); font-weight: 500; letter-spacing: -.055em; line-height: 1.3; }
+  .roles { bottom: 156px; font-size: clamp(15px, 1.7vw, 22px); color: var(--muted); }
+  .roles > div { animation-direction: reverse; }
+  .roles span::after { margin: 0 1.2em; }
+  .frame { position: absolute; z-index: 1; left: 50%; top: calc(12svh + var(--big) * 1.18); translate: -50% 0; width: min(560px, 86vw, 60svh); border: 1px solid var(--line-2); background: var(--deep); box-shadow: 0 34px 80px rgba(0,0,0,.6); transition: translate .3s cubic-bezier(.2,.8,.2,1), border-color .2s; }
+  .frame:hover { translate: -50% -6px; border-color: var(--blue); }
+  .frame img { display: block; width: 100%; aspect-ratio: 836 / 470; object-fit: cover; }
+  .frame span { position: absolute; right: 0; bottom: 0; padding: 6px 12px; font-size: 12px; font-weight: 600; background: var(--blue); }
+  .base { position: absolute; left: clamp(18px, 5vw, 56px); bottom: 84px; font-size: 12.5px; line-height: 1.6; color: var(--muted); }
+  .base b, .base span { display: block; }
+  .base b { color: var(--ink); }
+  .down { position: absolute; right: clamp(18px, 5vw, 56px); bottom: 84px; display: flex; align-items: center; gap: 9px; font-size: 12.5px; color: var(--muted); }
+  .down::before { content: ""; width: 7px; height: 7px; background: var(--blue); animation: float 1.2s ease-in-out infinite alternate; }
+  @keyframes float { to { translate: 0 6px; } }
+
+  /* ---- about: the words light up as you read down ---- */
+  .statement { max-width: 960px; margin: 0 auto; font-size: clamp(26px, 4vw, 52px); font-weight: 500; letter-spacing: -.025em; line-height: 1.28; text-align: center; }
+  .statement span { color: rgba(242,244,249,.16); transition: color .25s; }
+  .statement span.lit { color: var(--ink); }
+  #about > div { margin-top: 70px; }
+  .kit { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 18px; }
+  .kit div { padding-top: 12px; border-top: 1px solid var(--line-2); }
+  .kit dd { margin-top: 6px; font-size: 14px; }
+
+  /* ---- featured: one big number ---- */
+  #featured h2 { margin-top: 16px; font-size: clamp(44px, 7.6vw, 100px); }
+  .lead { max-width: 520px; margin-top: 16px; font-size: 18px; color: var(--body); }
+  .count { margin-top: 56px; }
+  .count b { display: block; font-size: clamp(110px, 21vw, 290px); font-weight: 500; letter-spacing: -.06em; line-height: .92; font-variant-numeric: tabular-nums; }
+  .count span { display: block; margin-top: 10px; font-size: 13px; color: var(--muted); }
+  .nums { display: flex; flex-wrap: wrap; gap: 18px 42px; margin-top: 30px; }
+  .nums div { display: flex; flex-direction: column-reverse; }
+  .nums dd { font-size: clamp(24px, 2.8vw, 36px); letter-spacing: -.02em; line-height: 1.2; }
+  .nums dt { font-size: 12px; color: var(--muted); }
+
+  /* ---- selected work: one project at a time while you scroll ---- */
+  section.show { height: calc(6 * 70vh + 30vh); padding-top: 0; margin-top: 90px; }
+  .pin { position: sticky; top: 0; display: flex; flex-direction: column; justify-content: center; gap: 26px; height: 100vh; padding: 56px 0 84px; }
+  .pin .head { align-items: center; justify-content: space-between; flex-direction: row; margin: 0; }
+  .slides { display: grid; }
+  .slide { grid-area: 1 / 1; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(24px, 4vw, 60px); align-items: center; opacity: 0; visibility: hidden; translate: 0 26px; transition: opacity .45s, translate .55s cubic-bezier(.2,.8,.2,1), visibility .45s; }
+  .slide.on { opacity: 1; visibility: visible; translate: 0 0; }
+  .slide h3 { margin-top: 14px; font-size: clamp(32px, 4.4vw, 58px); font-weight: 500; letter-spacing: -.035em; line-height: 1.08; }
+  .sum { margin-top: 14px; font-size: 17px; color: var(--body); }
+  .got { margin-top: 12px; font-size: 14px; color: var(--muted); }
+  .slide .nums { margin-top: 20px; gap: 14px 30px; }
+  .slide .btn { margin-top: 24px; }
+  .pic { display: block; border: 1px solid var(--line-2); box-shadow: 0 30px 70px rgba(0,0,0,.5); transition: border-color .2s; }
+  .pic:hover { border-color: var(--blue); }
+  .pic .art { border: 0; }
+  .ticks { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+  .ticks button { padding-top: 10px; overflow: hidden; font-size: 11.5px; text-align: left; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); border-top: 2px solid var(--line-2); }
+  .ticks button:hover, .ticks button[aria-current] { color: var(--ink); }
+  .ticks button[aria-current] { border-top-color: var(--blue); }
+  @media (max-width: 860px), (max-height: 640px), (prefers-reduced-motion: reduce) {
+    section.show { height: auto; }
+    .pin { position: static; height: auto; padding: 0; }
+    .slides { gap: 70px; }
+    .slide { grid-area: auto; grid-template-columns: minmax(0, 1fr); opacity: 1; visibility: visible; translate: 0 0; }
+    .pic { order: -1; }
+    .ticks { display: none; }
+  }
+
+  @media (min-width: 861px) and (max-height: 760px) {
+    .pin { gap: 16px; padding: 24px 0 78px; }
+    .pin h2 { font-size: 32px; }
+    .slide h3 { font-size: 36px; }
+    .sum { font-size: 15px; }
+    .slide .nums, .slide .btn { margin-top: 14px; }
+    .pic { width: min(100%, 76vh); justify-self: end; }
+    .hero { --big: 24svh; }
+    .frame { width: 46svh; top: calc(12svh + var(--big) * 1.18); }
+  }
+
+  /* ---- timeline ---- */
+  .road { list-style: none; }
+  .road li { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: 8px 24px; padding: 30px 0; border-top: 1px solid var(--line); }
+  .road time { font-size: clamp(20px, 2.4vw, 28px); letter-spacing: -.02em; color: var(--muted); }
+  .road b { font-size: 18px; font-weight: 600; }
+  .road p { margin-top: 4px; font-size: 14.5px; color: var(--body); }
+
+  /* ---- all work, and case studies ---- */
+  .all { display: none; }
+  .browsing .all { display: block; }
+  .browsing .home { display: none; }
+  #all { padding-top: 84px; }
+  .crumbs { margin-bottom: 18px; font-size: 12.5px; color: var(--muted); }
+  .crumbs a { color: var(--blue-text); font-weight: 600; }
+  .crumbs span { margin: 0 6px; }
+  .filters small { margin-left: 3px; font: 10px var(--mono); opacity: .65; }
+  .card { position: relative; }
+  .badge { position: absolute; left: 10px; top: 10px; padding: 3px 9px; font-size: 11px; font-weight: 600; background: var(--deep); border: 1px solid var(--line-2); }
+  .story { margin-top: 56px; }
+  .story > div { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 24px; padding: 30px 0; border-top: 1px solid var(--line); }
+  .story p { max-width: 700px; font-size: clamp(17px, 1.9vw, 22px); line-height: 1.55; }
+  .next { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-top: 76px; padding: clamp(22px, 4vw, 44px); background: var(--panel); border: 1px solid var(--line); transition: border-color .2s; }
+  .next:hover { border-color: var(--blue); }
+  .next small { display: block; font: 600 11px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .next b { display: block; margin: 8px 0 4px; font-size: clamp(30px, 5vw, 56px); font-weight: 500; letter-spacing: -.035em; line-height: 1.1; }
+  .next span span { color: var(--body); font-size: 14px; }
+  .next i { font-style: normal; font-size: 34px; color: var(--blue-text); transition: translate .2s; }
+  .next:hover i { translate: 8px 0; }
+
+  /* ---- the end of every page ---- */
+  footer { margin-top: 130px; padding-bottom: 92px; }
+  footer h2 { font-size: clamp(48px, 9vw, 124px); line-height: 1.02; }
+  .cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 60px; padding-top: 28px; border-top: 1px solid var(--line); }
+  .cols h3, .kicker.plain { margin-bottom: 8px; font: 600 11px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .cols a { display: block; width: fit-content; padding: 3px 0; font-size: 13.5px; color: var(--body); }
+  .cols a:hover { color: #fff; }
+  .legal { margin-top: 36px; font-size: 12px; color: var(--muted); }
+  @media (max-width: 860px) {
+    section { padding-top: 76px; }
+    .kit { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kit div { display: block; }
+    .road li { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 560px) {
+    .cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .frame { width: 86vw; }
+    .frame img { aspect-ratio: 1; }
+    .dock a, .dock button { width: 40px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::after { animation: none !important; transition: none !important; }
+    .js .reveal { opacity: 1; translate: 0 0; }
+  }
+  /* inside the desktop: ?app shows one project like an app window */
+  .in-os :is(.mark, .dock, .corner, .tagline, .crumbs, .next, .case .actions, footer) { display: none !important; }
+  .in-os .case { padding-top: 16px; }
+  .in-os .case > .stage { margin: 0 0 28px; }
+</style>
+<script>document.documentElement.classList.add("js"); if (new URLSearchParams(location.search).has("app")) document.documentElement.classList.add("in-os")</script>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="k" viewBox="-0.5 -4 43.5 52"><path d="M1.6 10.7C2.2 8.4 2.9 5.5 4.5.5c4.8.4 9.6.8 14.4 1.2-2.5 4.3-3.3 8.3-3.3 13.5 3.5-3.6 8.3-10.7 13.5-18.6 4.4 7 8.7 12.7 12.9 17.2l-11.8 5.6L42 40.5c-3.8 2.3-7.4 4.5-10.7 6.4-3.4-8.7-6.8-16.7-10.3-23.4l-5.1 2.4c-.6 4.5-2.1 6.8-6.8 10.1 2.3.8 6.2.6 10.8-.2l-5.7 10.4C9.4 44.8 4.8 44 0 43.8c6.8-6 8.1-16 8.1-31.5v-2.1c-1.8-.1-3.9.1-6.5.5Zm14.1 9.6c7.2-3.2 11.6-6 13-7-2.2-1.8-3.7-4.2-4-5.1l-9.1 11.1c0 .4 0 .7.1 1Z"/></symbol></svg>
+
+<nav class="dock" aria-label="Sections"><a href="#home" aria-label="Home" data-name="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 10v10h13V10"/></svg></a><a href="#about" aria-label="About" data-name="About"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.5 20c1-4 4-6 7.5-6s6.5 2 7.5 6"/></svg></a><a href="#work" aria-label="Work" data-name="Work"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4ZM13 4h7v7h-7ZM4 13h7v7H4ZM13 13h7v7h-7Z"/></svg></a><a href="#journey" aria-label="Timeline" data-name="Timeline"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M7 7h11M7 12h8M7 17h11"/></svg></a><a href="#design" aria-label="Design & motion" data-name="Design & motion"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4ZM10 9.5l5 2.5-5 2.5Z"/></svg></a><a href="#contact" aria-label="Contact" data-name="Contact"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6h17v12h-17ZM4 7l8 6 8-6"/></svg></a><button type="button" id="seek" aria-label="Search" data-name="Search · Ctrl K"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13ZM15.5 15.5 20 20"/></svg></button></nav>
+<a class="corner" href="https://github.com/shinkirayu" target="_blank" rel="noopener">GitHub ↗</a>
+<a class="mark" href="#top" aria-label="Kirayu, back to top"><svg viewBox="-0.5 -4 43.5 52" aria-hidden="true"><path pathLength="1" d="M1.6 10.7C2.2 8.4 2.9 5.5 4.5.5c4.8.4 9.6.8 14.4 1.2-2.5 4.3-3.3 8.3-3.3 13.5 3.5-3.6 8.3-10.7 13.5-18.6 4.4 7 8.7 12.7 12.9 17.2l-11.8 5.6L42 40.5c-3.8 2.3-7.4 4.5-10.7 6.4-3.4-8.7-6.8-16.7-10.3-23.4l-5.1 2.4c-.6 4.5-2.1 6.8-6.8 10.1 2.3.8 6.2.6 10.8-.2l-5.7 10.4C9.4 44.8 4.8 44 0 43.8c6.8-6 8.1-16 8.1-31.5v-2.1c-1.8-.1-3.9.1-6.5.5Zm14.1 9.6c7.2-3.2 11.6-6 13-7-2.2-1.8-3.7-4.2-4-5.1l-9.1 11.1c0 .4 0 .7.1 1Z"/></svg></a>
+
+<p class="tagline" aria-label="Endless possibilities."><span aria-hidden="true"><span class="w"><span class="c">e</span><span class="c">n</span><span class="c">d</span><span class="c">l</span><span class="c">e</span><span class="c">s</span><span class="c">s</span></span> <em class="w"><span class="c">p</span><span class="c">o</span><span class="c">s</span><span class="c">s</span><span class="c">i</span><span class="c">b</span><span class="c">i</span><span class="c">l</span><span class="c">i</span><span class="c">t</span><span class="c">i</span><span class="c">e</span><span class="c">s</span><span class="c">.</span></em></span></p>
+<script>
+  // decode: scrambled from the start, then settling left to right as the tagline appears
+  (() => {
+    const cells = [...document.querySelectorAll(".tagline .c")], real = cells.map((c) => c.textContent), junk = "abcdefghijklmnopqrstuvwxyz#%&*+<>";
+    let step = 0;
+    const turn = () => {
+      cells.forEach((c, i) => {
+        const set = step > 5 + i * 1.15;
+        c.textContent = set ? real[i] : junk[(Math.random() * junk.length) | 0];
+        c.classList.toggle("done", set);
+      });
+      if (step++ <= 5 + cells.length * 1.15) setTimeout(turn, 45);
+    };
+    cells.forEach((c) => (c.textContent = junk[(Math.random() * junk.length) | 0]));
+    setTimeout(turn, 1750);
+  })();
+</script>
+
+<main id="top">
+  <div class="home">
+    <header class="hero" id="home">
+      <p class="hello">Hi, I'm</p>
+      <h1 class="vh">Kirayu, developer and designer</h1>
+      <div class="run names" aria-hidden="true"><div><span>Kirayu</span><span>Kirayu</span><span>Kirayu</span><span>Kirayu</span><span>Kirayu</span><span>Kirayu</span><span>Kirayu</span><span>Kirayu</span></div></div>
+      <a class="frame" href="https://shinkirayu.github.io/kirayuportfolio/" target="_blank" rel="noopener"><img src="work/room.jpg" alt="My room, drawn in pixel art"><span>Enter my room →</span></a>
+      <div class="run roles" aria-hidden="true"><div><span>Developer</span><span>Designer</span><span>Desktop apps</span><span>Games</span><span>Hardware</span><span>Motion graphics</span><span>Developer</span><span>Designer</span><span>Desktop apps</span><span>Games</span><span>Hardware</span><span>Motion graphics</span><span>Developer</span><span>Designer</span><span>Desktop apps</span><span>Games</span><span>Hardware</span><span>Motion graphics</span><span>Developer</span><span>Designer</span><span>Desktop apps</span><span>Games</span><span>Hardware</span><span>Motion graphics</span></div></div>
+      <p class="base"><b>Developer &amp; designer</b><span>Desktop apps and automation</span><span>Games, hardware and motion</span></p>
+      <a class="down" href="#about">Scroll</a>
+    </header>
+
+    <section id="about">
+      <p class="statement" id="statement">I'm Kirayu, a developer and designer. I build desktop apps that run unattended, browser games and a handheld BMO, and I make graphic design and motion graphics. My delivery system completed 114 orders in five days, and EyeCon, a capstone game, teaches interface design by having players fix client websites.</p>
+      <div class="reveal"><dl class="kit">
+          <div><dt>Languages</dt><dd>Rust, TypeScript, JavaScript, Python, Lua</dd></div>
+          <div><dt>Apps &amp; web</dt><dd>Tauri, Electron, React, Vite</dd></div>
+          <div><dt>Data</dt><dd>PocketBase, Supabase</dd></div>
+          <div><dt>Games</dt><dd>Phaser, Canvas</dd></div>
+          <div><dt>Hardware &amp; 3D</dt><dd>ESP32, thermal printing, FreeCAD, Blender</dd></div>
+        </dl></div>
+    </section>
+
+    <section id="featured">
+      <p class="kicker reveal">Featured · automation</p>
+      <h2 class="reveal">Automated delivery</h2>
+      <p class="lead reveal">An order handled from the first chat message to the finished delivery.</p>
+      <p class="count reveal"><b id="countUp">114</b><span>orders delivered from 25 to 29 Nov 2026</span></p>
+      <div class="reveal"><dl class="nums"><div><dt>items handed over</dt><dd>118</dd></div><div><dt>median, launch to delivered</dt><dd>1m 57s</dd></div><div><dt>fastest delivery</dt><dd>35s</dd></div></dl></div>
+      <p class="actions reveal"><a class="btn main" href="#p-delivery">Read the story</a></p>
+    </section>
+
+    <section id="work" class="show">
+      <div class="pin">
+        <div class="head"><h2>Selected work</h2><a class="btn" href="#all">All work</a></div>
+        <div class="slides">
+        <article class="slide on"><div class="words"><p class="kicker">01 · Windows app · In use</p><h3>Kirayu Tracker</h3><p class="sum">A Windows app that keeps game accounts running across several PCs.</p><p class="got">One dashboard for every account, with relaunching that needs nobody at the keyboard.</p><a class="btn" href="#p-tracker">Read the story</a></div><a class="pic" href="#p-tracker" tabindex="-1" aria-hidden="true"><span class="art" aria-hidden="true"><span class="t-rows"><i style="--d:0s"><span>account-01</span><u></u></i><i style="--d:1.3s"><span>account-02</span><u></u></i><i style="--d:2.6s"><span>account-03</span><u></u></i><i style="--d:3.9s"><span>account-04</span><u></u></i><i style="--d:5.2s"><span>account-05</span><u></u></i></span></span></a></article>
+        <article class="slide"><div class="words"><p class="kicker">02 · Automation · In use</p><h3>Automated delivery</h3><p class="sum">Takes an order from the first chat message to the finished delivery.</p><p class="got">Confirms the buyer, launches the right account and hands the item over.</p><dl class="nums"><div><dt>orders delivered</dt><dd>114</dd></div><div><dt>items handed over</dt><dd>118</dd></div><div><dt>median time</dt><dd>1m 57s</dd></div></dl><a class="btn" href="#p-delivery">Read the story</a></div><a class="pic" href="#p-delivery" tabindex="-1" aria-hidden="true"><span class="art" aria-hidden="true"><span class="t-count"><b data-count="114">114</b><small>orders delivered</small><span class="t-steps"><i></i><i></i><i></i><i></i><i></i><i></i></span></span></span></a></article>
+        <article class="slide"><div class="words"><p class="kicker">03 · Browser game · Live</p><h3>EyeCon</h3><p class="sum">A browser job sim that teaches design rules by fixing client websites.</p><p class="got">A capstone project by team Foresight, playable in the browser.</p><dl class="nums"><div><dt>client websites to fix</dt><dd>7</dd></div></dl><a class="btn" href="#p-eyecon">Read the story</a></div><a class="pic" href="#p-eyecon" tabindex="-1" aria-hidden="true"><span class="art" aria-hidden="true"><img src="work/eyecon/website.jpg" alt="" loading="lazy"></span></a></article>
+        <article class="slide"><div class="words"><p class="kicker">04 · Software &amp; hardware · In progress</p><h3>BMO</h3><p class="sum">A handheld-style BMO that answers back and prints photobooth strips.</p><p class="got">An open-source voice agent turned into something you can hold.</p><a class="btn" href="#p-bmo">Read the story</a></div><a class="pic" href="#p-bmo" tabindex="-1" aria-hidden="true"><span class="art" aria-hidden="true"><span class="t-bmo"><i></i></span></span></a></article>
+        <article class="slide"><div class="words"><p class="kicker">05 · Life sim · Fan project</p><h3>Chiikawa village</h3><p class="sum">An isometric life sim where villagers plan and live their own day.</p><p class="got">A language model drives the plans, and the village still runs without one.</p><a class="btn" href="#p-village">Read the story</a></div><a class="pic" href="#p-village" tabindex="-1" aria-hidden="true"><span class="art" aria-hidden="true"><video data-auto src="work/chiikawa/village.mp4" poster="work/chiikawa/village.jpg" muted loop playsinline preload="none"></video></span></a></article>
+        <article class="slide"><div class="words"><p class="kicker">06 · Windows app</p><h3>KIRAYU CCTV</h3><p class="sum">Every home camera on one screen, found again when its address changes.</p><p class="got">Camera passwords are stored encrypted on that PC.</p><a class="btn" href="#p-cctv">Read the story</a></div><a class="pic" href="#p-cctv" tabindex="-1" aria-hidden="true"><span class="art" aria-hidden="true"><span class="t-cams"><svg viewBox="0 0 160 90" preserveAspectRatio="none"><path d="M0 68H160M56 68V16h38v52M62 22h26v18H62zM87 46h2M0 80l40-12M160 80l-40-12"/><g class="move" style="--t:9s"><circle cx="62" cy="44" r="4"/><rect x="58" y="49" width="8" height="17" rx="4"/></g></svg><svg viewBox="0 0 160 90" preserveAspectRatio="none"><path d="M0 66H160M14 66V12h132v54M14 24h132M14 36h132M88 66c2-14 10-15 16-15h14c6 0 10 15 14 15"/><circle cx="98" cy="68" r="5"/><circle cx="123" cy="68" r="5"/><g class="move" style="--t:13s"><circle cx="62" cy="46" r="4"/><rect x="58" y="51" width="8" height="17" rx="4"/></g></svg><svg viewBox="0 0 160 90" preserveAspectRatio="none"><path d="M0 62H160M40 62V10M122 62V10M0 90l40-28M160 90l-38-28M50 62V46h40v16M50 52h40M100 20h16v14h-16z"/><g class="move" style="--t:11s"><circle cx="62" cy="40" r="4"/><rect x="58" y="45" width="8" height="17" rx="4"/></g></svg><svg viewBox="0 0 160 90" preserveAspectRatio="none"><path d="M0 64H160M0 48h160M12 64V40m20 24V40m20 24V40m20 24V40m20 24V40m20 24V40m20 24V40M134 64V30"/><circle cx="134" cy="22" r="13"/><g class="move" style="--t:15s"><circle cx="62" cy="48" r="4"/><rect x="58" y="53" width="8" height="17" rx="4"/></g></svg></span></span></a></article>
+        </div>
+        <div class="ticks" role="group" aria-label="Jump to a project"><button type="button" aria-current="true">Kirayu Tracker</button><button type="button">Automated delivery</button><button type="button">EyeCon</button><button type="button">BMO</button><button type="button">Chiikawa village</button><button type="button">KIRAYU CCTV</button></div>
+      </div>
+    </section>
+
+    <section id="journey">
+      <div class="head reveal"><h2>What I've built, and when</h2></div>
+      <ol class="road"><li class="reveal"><time>Nov 2026</time><div><b>Kirayu Tracker in Rust</b><p>Rebuilt the tracker as a Tauri app with a Rust backend.</p></div></li><li class="reveal"><time>Nov 2026</time><div><b>KIRAYU CCTV</b><p>A desktop viewer for the cameras at home.</p></div></li><li class="reveal"><time>Sep 2026</time><div><b>BMO</b><p>Started a handheld-style BMO on top of be-more-agent.</p></div></li><li class="reveal"><time>Aug 2026</time><div><b>Chiikawa village</b><p>An isometric life sim with villagers that plan their own day.</p></div></li><li class="reveal"><time>Jul 2026</time><div><b>Kirayu Tracker</b><p>Began the app that keeps game accounts running across several PCs.</p></div></li><li class="reveal"><time>Jul 2026</time><div><b>EyeCon</b><p>Started the capstone game with team Foresight.</p></div></li></ol>
+    </section>
+
+    <section id="design">
+      <div class="head reveal"><h2>Design &amp; motion</h2></div>
+      <div class="group reveal"><h3>Motion graphics</h3><div class="gallery motion" data-kind="motion"></div></div>
+      <div class="group reveal"><h3>Graphic design</h3><div class="gallery" data-kind="design"></div></div>
+    </section>
+  </div>
+
+  <div class="all">
+    <section id="all">
+      <p class="crumbs"><a href="#home">Home</a> <span>/</span> Work</p>
+      <div class="head"><h2>All work</h2><div class="filters" role="group" aria-label="Show only"><button type="button" data-filter="all" aria-pressed="true">All <small>6</small></button><button type="button" data-filter="apps" aria-pressed="false">Apps &amp; automation <small>3</small></button><button type="button" data-filter="games" aria-pressed="false">Games <small>2</small></button><button type="button" data-filter="hardware" aria-pressed="false">Hardware <small>2</small></button></div></div>
+      <div class="cards" id="cards">
+        <a class="card" href="#p-tracker" data-cat="apps" style="--i:0"><span class="art" aria-hidden="true"><span class="t-rows"><i style="--d:0s"><span>account-01</span><u></u></i><i style="--d:1.3s"><span>account-02</span><u></u></i><i style="--d:2.6s"><span>account-03</span><u></u></i><i style="--d:3.9s"><span>account-04</span><u></u></i><i style="--d:5.2s"><span>account-05</span><u></u></i></span></span><span class="badge">In use</span><span class="info"><span class="name"><b>Kirayu Tracker</b><small>2026</small></span><span class="line">A Windows app that keeps game accounts running across several PCs.</span><span class="chips"><span>Rust</span><span>Tauri</span><span>React</span></span></span></a>
+        <a class="card" href="#p-delivery" data-cat="apps" style="--i:1"><span class="art" aria-hidden="true"><span class="t-count"><b data-count="114">114</b><small>orders delivered</small><span class="t-steps"><i></i><i></i><i></i><i></i><i></i><i></i></span></span></span><span class="badge">In use</span><span class="info"><span class="name"><b>Automated delivery</b><small>2026</small></span><span class="line">Takes an order from the first chat message to the finished delivery.</span><span class="chips"><span>Rust</span><span>Lua</span><span>Browser automation</span></span></span></a>
+        <a class="card" href="#p-eyecon" data-cat="games" style="--i:2"><span class="art" aria-hidden="true"><img src="work/eyecon/website.jpg" alt="" loading="lazy"></span><span class="badge">Live</span><span class="info"><span class="name"><b>EyeCon</b><small>2026</small></span><span class="line">A browser job sim that teaches design rules by fixing client websites.</span><span class="chips"><span>JavaScript</span><span>Supabase</span><span>Vite</span></span></span></a>
+        <a class="card" href="#p-bmo" data-cat="hardware" style="--i:3"><span class="art" aria-hidden="true"><span class="t-bmo"><i></i></span></span><span class="badge">In progress</span><span class="info"><span class="name"><b>BMO</b><small>2026</small></span><span class="line">A handheld-style BMO that answers back and prints photobooth strips.</span><span class="chips"><span>Python</span><span>Local LLM</span><span>Thermal printer</span></span></span></a>
+        <a class="card" href="#p-village" data-cat="games" style="--i:4"><span class="art" aria-hidden="true"><video src="work/chiikawa/village.mp4" poster="work/chiikawa/village.jpg" muted loop playsinline preload="none"></video></span><span class="badge">Fan project</span><span class="info"><span class="name"><b>Chiikawa village</b><small>2026</small></span><span class="line">An isometric life sim where villagers plan and live their own day.</span><span class="chips"><span>Phaser</span><span>React</span><span>TypeScript</span></span></span></a>
+        <a class="card" href="#p-cctv" data-cat="apps hardware" style="--i:5"><span class="art" aria-hidden="true"><span class="t-cams"><svg viewBox="0 0 160 90" preserveAspectRatio="none"><path d="M0 68H160M56 68V16h38v52M62 22h26v18H62zM87 46h2M0 80l40-12M160 80l-40-12"/><g class="move" style="--t:9s"><circle cx="62" cy="44" r="4"/><rect x="58" y="49" width="8" height="17" rx="4"/></g></svg><svg viewBox="0 0 160 90" preserveAspectRatio="none"><path d="M0 66H160M14 66V12h132v54M14 24h132M14 36h132M88 66c2-14 10-15 16-15h14c6 0 10 15 14 15"/><circle cx="98" cy="68" r="5"/><circle cx="123" cy="68" r="5"/><g class="move" style="--t:13s"><circle cx="62" cy="46" r="4"/><rect x="58" y="51" width="8" height="17" rx="4"/></g></svg><svg viewBox="0 0 160 90" preserveAspectRatio="none"><path d="M0 62H160M40 62V10M122 62V10M0 90l40-28M160 90l-38-28M50 62V46h40v16M50 52h40M100 20h16v14h-16z"/><g class="move" style="--t:11s"><circle cx="62" cy="40" r="4"/><rect x="58" y="45" width="8" height="17" rx="4"/></g></svg><svg viewBox="0 0 160 90" preserveAspectRatio="none"><path d="M0 64H160M0 48h160M12 64V40m20 24V40m20 24V40m20 24V40m20 24V40m20 24V40m20 24V40M134 64V30"/><circle cx="134" cy="22" r="13"/><g class="move" style="--t:15s"><circle cx="62" cy="48" r="4"/><rect x="58" y="53" width="8" height="17" rx="4"/></g></svg></span></span><span class="info"><span class="name"><b>KIRAYU CCTV</b><small>2026</small></span><span class="line">Every home camera on one screen, found again when its address changes.</span><span class="chips"><span>Electron</span><span>FFmpeg</span><span>RTSP</span></span></span></a>
+      </div>
+    </section>
+  </div>
+
+  <article id="p-tracker" class="case" aria-labelledby="p-tracker-h">
+    <p class="crumbs"><a class="back" href="#all">Work</a> <span>/</span> Kirayu Tracker</p>
+    <header><h2 id="p-tracker-h">Kirayu Tracker</h2><p>A Windows app that watches game accounts across several PCs and keeps them running without anyone at the keyboard.</p></header>
+    <dl class="meta"><div><dt>Type</dt><dd>Windows app</dd></div><div><dt>Role</dt><dd>Design &amp; development</dd></div><div><dt>Year</dt><dd>2026</dd></div><div><dt>Status</dt><dd>In use</dd></div></dl>
+    <div class="stage reveal">
+      <div class="win" id="tracker" role="img" aria-label="Animated demo of the tracker: accounts dropping offline and being relaunched">
+        <div class="bar" aria-hidden="true"><svg><use href="#k"/></svg>Kirayu Tracker<span class="demo">Demo data</span></div>
+        <div class="app" aria-hidden="true">
+          <div class="side"><i></i><i></i><i class="on"></i><i></i><i></i></div>
+          <div class="pane">
+            <div class="stats"><div><b id="on">6/6</b><span>Online</span></div><div><b id="re">0</b><span>Relaunching</span></div><div><b id="fix">0</b><span>Recovered</span></div></div>
+            <div id="rows"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="story reveal">
+      <div><h3>The problem</h3><p>With accounts spread over several PCs, someone has to notice when one drops and start it again.</p></div>
+      <div><h3>The approach</h3><p>One dashboard for every account, a companion app on each extra PC, and automatic relaunching when something goes offline.</p></div>
+      <div><h3>The result</h3><p>It runs across several PCs, and the extra ones can be updated remotely.</p></div>
+    </div>
+    <div class="detail reveal">
+      <div><h3>What it does</h3><ul class="does">
+          <li>Live status and inventory for every account, in one dashboard</li>
+          <li>Relaunches accounts by itself when they drop</li>
+          <li>A companion app on extra PCs that updates remotely and reopens after a crash</li>
+        </ul></div>
+      <div><h3>Built with</h3><ul class="tags"><li>Rust</li><li>Tauri</li><li>React</li><li>PocketBase</li></ul></div>
+    </div>
+    <a class="next" href="#p-delivery"><span><small>Next project</small><b>Automated delivery</b><span>Takes an order from the first chat message to the finished delivery.</span></span><i aria-hidden="true">→</i></a>
+    <p class="actions"><a class="btn" href="#all">All work</a></p>
+  </article>
+
+  <article id="p-delivery" class="case" aria-labelledby="p-delivery-h">
+    <p class="crumbs"><a class="back" href="#all">Work</a> <span>/</span> Automated delivery</p>
+    <header><h2 id="p-delivery-h">Automated delivery</h2><p>When an order comes in, the system handles it from the first chat message to the finished delivery.</p></header>
+    <dl class="meta"><div><dt>Type</dt><dd>Automation</dd></div><div><dt>Role</dt><dd>Design &amp; development</dd></div><div><dt>Year</dt><dd>2026</dd></div><div><dt>Status</dt><dd>In use</dd></div></dl>
+    <div class="stage reveal">
+      <div class="win" id="delivery" role="img" aria-label="Animated demo of an order: chat confirmation, account launch, hand-over and delivered">
+        <div class="bar" aria-hidden="true"><svg><use href="#k"/></svg>Auto delivery<span class="demo">Demo order</span></div>
+        <div class="flow" aria-hidden="true">
+          <div class="chat" id="chat"></div>
+          <ol class="steps" id="steps"><li>Order received</li><li>Buyer confirmed</li><li>Account launched</li><li>In the server</li><li>Item handed over</li><li>Marked delivered</li></ol>
+        </div>
+      </div>
+    </div>
+    <div class="story reveal">
+      <div><h3>The problem</h3><p>Each order needs a reply to the buyer, the right account opened and the item handed over.</p></div>
+      <div><h3>The approach</h3><p>The system confirms the buyer in chat, picks an account that holds the item, launches it, hands the item over and marks the order delivered.</p></div>
+      <div><h3>The result</h3><p>114 orders delivered from 25 to 29 Nov 2026, with a median of 1m 57s from launch to delivered.</p></div>
+    </div>
+    <div class="band reveal">
+        <dl class="facts"><div><dt>orders delivered</dt><dd>114</dd></div><div><dt>items handed over</dt><dd>118</dd></div><div><dt>median, launch to delivered</dt><dd>1m 57s</dd></div><div><dt>fastest delivery</dt><dd>35s</dd></div></dl>
+        <div class="charts">
+          <figure><figcaption>Orders delivered per day</figcaption><div class="plot" id="byDay"></div></figure>
+          <figure><figcaption>By hour of the day</figcaption><div class="plot hours" id="byHour"></div></figure>
+        </div>
+        <p class="source">From the system's own order log, 25 to 29 Nov 2026. The first and last days are part days.</p>
+        <details><summary>Show as tables</summary><div class="tables"><table><thead><tr><th>Day</th><th>Orders</th></tr></thead><tbody><tr><td>25 Nov</td><td>4</td></tr><tr><td>26 Nov</td><td>35</td></tr><tr><td>27 Nov</td><td>6</td></tr><tr><td>28 Nov</td><td>55</td></tr><tr><td>29 Nov</td><td>14</td></tr></tbody></table><table><thead><tr><th>Hour</th><th>Orders</th></tr></thead><tbody><tr><td>00:00</td><td>9</td></tr><tr><td>01:00</td><td>7</td></tr><tr><td>02:00</td><td>11</td></tr><tr><td>03:00</td><td>9</td></tr><tr><td>04:00</td><td>3</td></tr><tr><td>05:00</td><td>5</td></tr><tr><td>06:00</td><td>7</td></tr><tr><td>07:00</td><td>6</td></tr><tr><td>08:00</td><td>2</td></tr><tr><td>09:00</td><td>5</td></tr><tr><td>10:00</td><td>8</td></tr><tr><td>11:00</td><td>2</td></tr><tr><td>12:00</td><td>3</td></tr><tr><td>13:00</td><td>2</td></tr><tr><td>14:00</td><td>3</td></tr><tr><td>15:00</td><td>3</td></tr><tr><td>16:00</td><td>1</td></tr><tr><td>17:00</td><td>3</td></tr><tr><td>18:00</td><td>3</td></tr><tr><td>19:00</td><td>1</td></tr><tr><td>20:00</td><td>5</td></tr><tr><td>21:00</td><td>7</td></tr><tr><td>22:00</td><td>5</td></tr><tr><td>23:00</td><td>4</td></tr></tbody></table></div></details>
+      </div>
+    <div class="detail reveal">
+      <div><h3>What it does</h3><ul class="does">
+          <li>Confirms the buyer in chat before anything moves</li>
+          <li>Picks an account that holds the item, launches it and joins the server</li>
+          <li>Hands the item over, marks the order delivered and retries failed launches itself</li>
+        </ul></div>
+      <div><h3>Built with</h3><ul class="tags"><li>Rust</li><li>Lua</li><li>Browser automation</li></ul></div>
+    </div>
+    <a class="next" href="#p-eyecon"><span><small>Next project</small><b>EyeCon</b><span>A browser job sim that teaches design rules by fixing client websites.</span></span><i aria-hidden="true">→</i></a>
+    <p class="actions"><a class="btn" href="#all">All work</a></p>
+  </article>
+
+  <article id="p-eyecon" class="case" aria-labelledby="p-eyecon-h">
+    <p class="crumbs"><a class="back" href="#all">Work</a> <span>/</span> EyeCon</p>
+    <header><h2 id="p-eyecon-h">EyeCon</h2><p>A browser job sim: you're a junior UI designer fixing seven client websites until they pass.</p></header>
+    <dl class="meta"><div><dt>Type</dt><dd>Browser game</dd></div><div><dt>Team</dt><dd>Foresight, capstone</dd></div><div><dt>Year</dt><dd>2026</dd></div><div><dt>Live</dt><dd><a href="https://www.eyecon.store" target="_blank" rel="noopener">eyecon.store ↗</a></dd></div></dl>
+    <div class="stage reveal">
+      <div class="win">
+        <div class="bar"><svg aria-hidden="true"><use href="#k"/></svg>EyeCon
+          <span class="swap" role="group" aria-label="EyeCon preview"><button type="button" data-show="site" aria-pressed="true">Website</button><button type="button" data-show="day" aria-pressed="false">In game</button></span></div>
+        <div class="shot" id="eyecon">
+          <img data-view="site" src="work/eyecon/website.jpg" alt="EyeCon's website: Welcome to your studio, time to clock in" loading="lazy">
+          <video data-view="day" data-auto src="work/eyecon/day-night.mp4" muted loop playsinline preload="metadata" hidden aria-label="The game's desk going from day to night"></video>
+        </div>
+      </div>
+    </div>
+    <div class="story reveal">
+      <div><h3>The problem</h3><p>Interface design rules are easier to learn by applying them than by reading about them.</p></div>
+      <div><h3>The approach</h3><p>Players read a client's mail, find what breaks a rule, then drag, recolour and resize the page until it passes.</p></div>
+      <div><h3>The result</h3><p>Playable in the browser, with mini-games, freelance levels and a skills report.</p></div>
+    </div>
+    <div class="detail reveal">
+      <div><h3>What it does</h3><ul class="does">
+          <li>Read the client's mail, find what breaks a rule, then drag, recolour and resize it</li>
+          <li>Checks real design rules: WCAG 2.2 AA contrast, the 8-point grid and type size</li>
+          <li>Mini-games, freelance levels and a skills report</li>
+        </ul></div>
+      <div><h3>Built with</h3><ul class="tags"><li>JavaScript</li><li>Supabase</li><li>Vite</li><li>Playwright</li></ul>
+        <p class="credit">A capstone project by team Foresight.</p></div>
+    </div>
+    <a class="next" href="#p-bmo"><span><small>Next project</small><b>BMO</b><span>A handheld-style BMO that answers back and prints photobooth strips.</span></span><i aria-hidden="true">→</i></a>
+    <p class="actions"><a class="btn" href="#all">All work</a></p>
+  </article>
+
+  <article id="p-bmo" class="case" aria-labelledby="p-bmo-h">
+    <p class="crumbs"><a class="back" href="#all">Work</a> <span>/</span> BMO</p>
+    <header><h2 id="p-bmo-h">BMO, a local LLM AI assistant</h2><p>A handheld-style BMO that answers back, runs a photobooth and prints the pictures.</p></header>
+    <dl class="meta"><div><dt>Type</dt><dd>Software &amp; hardware</dd></div><div><dt>Base</dt><dd>be-more-agent</dd></div><div><dt>Year</dt><dd>2026</dd></div><div><dt>Status</dt><dd>In progress</dd></div></dl>
+    <div class="stage reveal">
+      <div class="win" id="bmo">
+        <div class="bar"><svg aria-hidden="true"><use href="#k"/></svg>BMO<span class="demo">Demo · press his buttons</span></div>
+        <div class="bmo">
+          <div class="modes" role="group" aria-label="BMO mode"><button type="button" data-mode="chat" aria-pressed="true">Assistant</button><button type="button" data-mode="photo" aria-pressed="false">Photobooth</button><button type="button" data-mode="game" aria-pressed="false">Game</button></div>
+          <div class="screen" id="face">
+            <canvas id="game" width="160" height="96" aria-label="Star catching game" hidden></canvas>
+            <b id="count"></b>
+            <p id="say" aria-live="polite"></p>
+          </div>
+          <div class="printer"><div id="strip" role="img" aria-label="Printed photo strip"></div></div>
+          <div class="pad">
+            <div class="dpad"><button type="button" data-dir="up" aria-label="Up"></button><button type="button" data-dir="left" aria-label="Left"></button><button type="button" data-dir="right" aria-label="Right"></button><button type="button" data-dir="down" aria-label="Down"></button></div>
+            <div class="round"><button type="button" data-act="mode" aria-label="Next mode"></button><button type="button" data-act="go" aria-label="Action"></button><button type="button" data-act="face" aria-label="Another face"></button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="story reveal">
+      <div><h3>The problem</h3><p>Take an open-source voice agent and make it something you can hold and play with.</p></div>
+      <div><h3>The approach</h3><p>Add a photobooth with a thermal printer, Game Boy style controls through an ESP32, and a case designed for 3D printing.</p></div>
+      <div><h3>The result</h3><p>The assistant and photobooth are the main modes. Games are still in the works.</p></div>
+    </div>
+    <div class="detail reveal">
+      <div><h3>What it does</h3><ul class="does">
+          <li>Local LLM voice assistant with a wake word, spoken replies, memory and timers</li>
+          <li>Photobooth: counts down, takes four shots and prints the strip on a thermal printer</li>
+          <li>Game Boy style controls: a D-pad and buttons through an ESP32, with games in the works</li>
+          <li>Case modelled in FreeCAD for 3D printing, build animated in Blender</li>
+        </ul></div>
+      <div><h3>Built with</h3><ul class="tags"><li>Python</li><li>Local LLM</li><li>Thermal printer</li><li>ESP32</li><li>FreeCAD</li><li>Blender</li></ul>
+        <p class="credit">Software built on <a href="https://github.com/brenpoly/be-more-agent" target="_blank" rel="noopener">be-more-agent</a> by brenpoly. BMO is a character from Adventure Time.</p></div>
+    </div>
+    <a class="next" href="#p-village"><span><small>Next project</small><b>Chiikawa village</b><span>An isometric life sim where villagers plan and live their own day.</span></span><i aria-hidden="true">→</i></a>
+    <p class="actions"><a class="btn" href="#all">All work</a></p>
+  </article>
+
+  <article id="p-village" class="case" aria-labelledby="p-village-h">
+    <p class="crumbs"><a class="back" href="#all">Work</a> <span>/</span> Chiikawa village</p>
+    <header><h2 id="p-village-h">Chiikawa village</h2><p>An isometric life sim where little villagers plan their day and live it on their own.</p></header>
+    <dl class="meta"><div><dt>Type</dt><dd>Life sim, fan project</dd></div><div><dt>Role</dt><dd>Design &amp; development</dd></div><div><dt>Year</dt><dd>2026</dd></div></dl>
+    <div class="stage reveal">
+      <div class="win">
+        <div class="bar"><svg aria-hidden="true"><use href="#k"/></svg>Chiikawa Life Sim<span class="demo">Captured from the game</span></div>
+        <div class="shot"><video data-auto src="work/chiikawa/village.mp4" poster="work/chiikawa/village.jpg" muted loop playsinline preload="metadata" aria-label="Villagers walking around the village"></video></div>
+      </div>
+    </div>
+    <div class="story reveal">
+      <div><h3>The problem</h3><p>Villagers should keep behaving sensibly even when no language model is available.</p></div>
+      <div><h3>The approach</h3><p>A language model drives daily plans and chats, backed by a built-in decision system that takes over without it.</p></div>
+      <div><h3>The result</h3><p>The village runs offline, and the language model is optional.</p></div>
+    </div>
+    <div class="detail reveal">
+      <div><h3>What it does</h3><ul class="does">
+          <li>They wander, work, eat, sleep and build relationships</li>
+          <li>A language model drives plans and chats, with a built-in fallback that works without one</li>
+          <li>Talk to them, pick them up, take on quests or repaint the map in the editor</li>
+        </ul></div>
+      <div><h3>Built with</h3><ul class="tags"><li>Phaser</li><li>React</li><li>TypeScript</li><li>LLM</li></ul>
+        <p class="credit">A fan project. Chiikawa and friends are characters by Nagano.</p></div>
+    </div>
+    <a class="next" href="#p-cctv"><span><small>Next project</small><b>KIRAYU CCTV</b><span>Every home camera on one screen, found again when its address changes.</span></span><i aria-hidden="true">→</i></a>
+    <p class="actions"><a class="btn" href="#all">All work</a></p>
+  </article>
+
+  <article id="p-cctv" class="case" aria-labelledby="p-cctv-h">
+    <p class="crumbs"><a class="back" href="#all">Work</a> <span>/</span> KIRAYU CCTV</p>
+    <header><h2 id="p-cctv-h">KIRAYU CCTV</h2><p>A Windows viewer for the cameras at home, with every live feed on one screen.</p></header>
+    <dl class="meta"><div><dt>Type</dt><dd>Windows app</dd></div><div><dt>Role</dt><dd>Design &amp; development</dd></div><div><dt>Year</dt><dd>2026</dd></div></dl>
+    <div class="stage reveal">
+      <div class="win" id="cctv">
+        <div class="bar"><svg aria-hidden="true"><use href="#k"/></svg>KIRAYU CCTV<span class="demo">Drawn demo · click a feed</span></div>
+        <div class="feeds" id="feeds"><button type="button" class="feed"><span class="name">Front door</span><svg viewBox="0 0 160 90" preserveAspectRatio="none"><path d="M0 68H160M56 68V16h38v52M62 22h26v18H62zM87 46h2M0 80l40-12M160 80l-40-12"/><g class="move" style="--t:9s"><circle cx="62" cy="44" r="4"/><rect x="58" y="49" width="8" height="17" rx="4"/></g></svg><span class="note"></span><time></time></button><button type="button" class="feed"><span class="name">Garage</span><svg viewBox="0 0 160 90" preserveAspectRatio="none"><path d="M0 66H160M14 66V12h132v54M14 24h132M14 36h132M88 66c2-14 10-15 16-15h14c6 0 10 15 14 15"/><circle cx="98" cy="68" r="5"/><circle cx="123" cy="68" r="5"/><g class="move" style="--t:13s"><circle cx="62" cy="46" r="4"/><rect x="58" y="51" width="8" height="17" rx="4"/></g></svg><span class="note"></span><time></time></button><button type="button" class="feed"><span class="name">Living room</span><svg viewBox="0 0 160 90" preserveAspectRatio="none"><path d="M0 62H160M40 62V10M122 62V10M0 90l40-28M160 90l-38-28M50 62V46h40v16M50 52h40M100 20h16v14h-16z"/><g class="move" style="--t:11s"><circle cx="62" cy="40" r="4"/><rect x="58" y="45" width="8" height="17" rx="4"/></g></svg><span class="note"></span><time></time></button><button type="button" class="feed"><span class="name">Backyard</span><svg viewBox="0 0 160 90" preserveAspectRatio="none"><path d="M0 64H160M0 48h160M12 64V40m20 24V40m20 24V40m20 24V40m20 24V40m20 24V40m20 24V40M134 64V30"/><circle cx="134" cy="22" r="13"/><g class="move" style="--t:15s"><circle cx="62" cy="48" r="4"/><rect x="58" y="53" width="8" height="17" rx="4"/></g></svg><span class="note"></span><time></time></button></div>
+      </div>
+    </div>
+    <div class="story reveal">
+      <div><h3>The problem</h3><p>Several cameras to watch at once, and a router that can give any of them a new address.</p></div>
+      <div><h3>The approach</h3><p>A desktop viewer that converts each camera stream for the screen and searches the network when a camera goes missing.</p></div>
+      <div><h3>The result</h3><p>Every feed sits in one window, and a moved camera is found again by itself.</p></div>
+    </div>
+    <div class="detail reveal">
+      <div><h3>What it does</h3><ul class="does">
+          <li>All cameras in a grid with a choice of layouts; click one to enlarge it</li>
+          <li>Finds a camera again by itself when the router gives it a new address</li>
+          <li>Camera passwords are stored encrypted on that PC</li>
+        </ul></div>
+      <div><h3>Built with</h3><ul class="tags"><li>Electron</li><li>FFmpeg</li><li>RTSP</li><li>WebSocket</li></ul></div>
+    </div>
+    <a class="next" href="#p-tracker"><span><small>Next project</small><b>Kirayu Tracker</b><span>A Windows app that keeps game accounts running across several PCs.</span></span><i aria-hidden="true">→</i></a>
+    <p class="actions"><a class="btn" href="#all">All work</a></p>
+  </article>
+
+  <footer id="contact">
+    <h2>Let's make<br>something.</h2>
+    <p class="actions"><a class="btn main" href="https://github.com/shinkirayu" target="_blank" rel="noopener">GitHub ↗</a><a class="btn" href="#all">See all work</a></p>
+    <div class="cols">
+      <div><h3>Elsewhere</h3><a href="https://github.com/shinkirayu" target="_blank" rel="noopener">GitHub ↗</a><a href="https://www.eyecon.store" target="_blank" rel="noopener">EyeCon ↗</a></div>
+      <div><h3>Pages</h3><a href="#about">About</a><a href="#work">Selected work</a><a href="#all">All work</a><a href="#design">Design &amp; motion</a></div>
+      <div><h3>Play</h3><a href="https://shinkirayu.github.io/kirayuportfolio/" target="_blank" rel="noopener">My pixel room →</a></div>
+    </div>
+    <p class="legal">© <span id="year">2026</span> Kirayu</p>
+  </footer>
+</main>
+
+<dialog id="find" aria-label="Search projects">
+  <input id="query" type="search" placeholder="Search projects, tools…" autocomplete="off" aria-label="Search projects">
+  <ul id="results"></ul>
+  <p><span>↑ ↓ to choose · Enter to open · Esc to close</span></p>
+</dialog>
+
+<dialog id="viewer"><div></div><p><span></span><button type="button">Close</button></p></dialog>
+
+<script src="works.js"></script>
+<script>
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const el = (tag, props = {}) => Object.assign(document.createElement(tag), props);
+  const byId = (id) => document.getElementById(id);
+  byId("year").textContent = new Date().getFullYear();
+
+  // run a step on a timer only while its demo is on screen
+  function whileSeen(node, step) {
+    let timer = 0, seen = false;
+    const go = () => { clearTimeout(timer); if (seen && !document.hidden) timer = setTimeout(() => { const wait = step(); go.wait = wait; go(); }, go.wait || 900); };
+    new IntersectionObserver(([e]) => { seen = e.isIntersecting; go(); }, { threshold: 0.25 }).observe(node);
+    document.addEventListener("visibilitychange", go);
+  }
+
+  // ---- tracker demo: an account drops, is relaunched, comes back ----
+  const accounts = [["account-01", "FARM-PC-1"], ["account-02", "FARM-PC-1"], ["account-03", "FARM-PC-2"], ["account-04", "FARM-PC-2"], ["account-05", "FARM-PC-3"], ["account-06", "FARM-PC-3"]];
+  const rows = accounts.map(([name, pc]) => {
+    const row = el("div", { className: "row" }), pill = el("i", { className: "pill", textContent: "Online" });
+    pill.dataset.s = "Online";
+    row.append(el("b", { textContent: name }), el("span", { textContent: pc }), pill);
+    byId("rows").append(row);
+    return row;
+  });
+  let dropped = null, recovered = 0;
+  const setState = (row, state) => { const pill = row.querySelector(".pill"); pill.textContent = pill.dataset.s = state; row.classList.toggle("hot", state !== "Online"); };
+  if (!reduced) whileSeen(byId("tracker"), () => {
+    if (!dropped) { dropped = rows[(Math.random() * rows.length) | 0]; setState(dropped, "Offline"); }
+    else if (dropped.textContent.includes("Offline")) setState(dropped, "Relaunching");
+    else { setState(dropped, "Online"); dropped = null; recovered++; }
+    const state = dropped?.querySelector(".pill").dataset.s;
+    byId("on").textContent = `${rows.length - (dropped ? 1 : 0)}/${rows.length}`;
+    byId("re").textContent = state === "Relaunching" ? 1 : 0;
+    byId("fix").textContent = recovered;
+    return !dropped ? 1100 : state === "Offline" ? 900 : 1800;
+  });
+
+  // ---- delivery demo: one order from message to delivered ----
+  const script = [                                   // [step reached, who, what they say]
+    [0, "buyer", "Hi, I just ordered"],
+    [0, "me", "Is this you? @buyer_demo\nReply YES to start."],
+    [1, "buyer", "YES"],
+    [2, "me", "Great. Your delivery is starting."],
+    [3, "me", "I'm in the server. Come to the center."],
+    [4, "buyer", "got it!"],
+    [5, "me", "Delivered. Thank you!"],
+  ];
+  const steps = [...byId("steps").children];
+  function say([step, who, text]) {
+    const chat = byId("chat");
+    chat.append(el("div", { className: "msg" + (who === "me" ? " me" : ""), textContent: text, style: "white-space:pre-line" }));
+    while (chat.children.length > 5) chat.firstChild.remove();
+    steps.forEach((li, i) => { li.classList.toggle("done", i <= step); li.classList.toggle("now", i === step + 1); });
+  }
+  let line = 0;
+  if (reduced) script.forEach(say);
+  else whileSeen(byId("delivery"), () => {
+    if (line === script.length) { byId("chat").replaceChildren(); steps.forEach((li) => li.classList.remove("done", "now")); line = 0; return 700; }
+    say(script[line++]);
+    return line === script.length ? 3200 : 1500;
+  });
+
+  // ---- CCTV demo: clocks tick, one camera drops and is found again; click to enlarge ----
+  const feedList = [...document.querySelectorAll(".feed")];
+  const clock = () => feedList.forEach((f) => (f.querySelector("time").textContent = new Date().toLocaleTimeString("en-GB")));
+  clock(); setInterval(clock, 1000);
+  for (const feed of feedList) feed.onclick = () => {
+    const one = !feed.classList.contains("big");
+    feedList.forEach((f) => f.classList.toggle("big", one && f === feed));
+    byId("feeds").classList.toggle("one", one);
+  };
+  const phases = [["", "", 5000], ["offline", "Camera lost", 1600], ["finding", "Searching the network…", 2200]];
+  let phase = 0, lost = feedList[1];
+  if (!reduced) whileSeen(byId("cctv"), () => {
+    phase = (phase + 1) % phases.length;
+    if (phase === 1) lost = feedList.find((f) => f.classList.contains("big")) || feedList[(Math.random() * feedList.length) | 0];
+    const [state, text, wait] = phases[phase];
+    lost.dataset.s = state; lost.querySelector(".note").textContent = text;
+    return wait;
+  });
+
+  // ---- delivery statistics: one series, so one colour; the tallest bar and the days carry their numbers ----
+  const chart = (id, data, labelEvery, tick) => {
+    const max = Math.max(...data.map((d) => d[1]));
+    data.forEach(([name, n], i) => {
+      const col = el("div", { className: "col", tabIndex: 0 }), bar = el("i"), h = (n / max) * 100;
+      col.dataset.tip = `${name} · ${n} order${n === 1 ? "" : "s"}`;
+      col.setAttribute("aria-label", col.dataset.tip);
+      col.style.setProperty("--h", `${h * 1.5}px`);
+      bar.style.height = `${h}%`;
+      col.append(bar);
+      if (labelEvery || n === max) col.append(el("b", { textContent: n, style: `bottom:${h}%` }));
+      if (tick(i)) col.append(el("small", { textContent: tick(i) === true ? name : tick(i) }));
+      byId(id).append(col);
+    });
+  };
+  chart("byDay", [["25 Nov", 4], ["26 Nov", 35], ["27 Nov", 6], ["28 Nov", 55], ["29 Nov", 14]], true, () => true);
+  chart("byHour", [["00:00", 9], ["01:00", 7], ["02:00", 11], ["03:00", 9], ["04:00", 3], ["05:00", 5], ["06:00", 7], ["07:00", 6], ["08:00", 2], ["09:00", 5], ["10:00", 8], ["11:00", 2], ["12:00", 3], ["13:00", 2], ["14:00", 3], ["15:00", 3], ["16:00", 1], ["17:00", 3], ["18:00", 3], ["19:00", 1], ["20:00", 5], ["21:00", 7], ["22:00", 5], ["23:00", 4]], false, (i) => (i % 6 ? false : true));
+
+  // ---- BMO: a sprite with one row of six frames per face; three modes ----
+  const screenEl = byId("face"), canvas = byId("game"), pen = canvas.getContext("2d"), count = byId("count"), bubble = byId("say"), strip = byId("strip");
+  const spot = (row, frame = 0) => `${frame * 20}% ${(row * 100) / 9}%`;
+  const talk = [["BMO, set a timer for five minutes.", "Okay! Five minutes, friend."], ["What's the weather today?", "Let me check the sky for you."], ["Remember my keys are on the desk.", "I will remember that!"]];
+  let mode = "chat", mood = 0, frame = 0, tick = 0, turn = 0, shots = [], held = 0, game;
+  const wear = (row) => { mood = row; frame = 0; screenEl.style.backgroundPosition = spot(mood); };
+  const newGame = () => (game = { x: 80, vx: 0, star: 40, y: 0, score: 0, lives: 3, auto: !reduced });
+  function setMode(next) {
+    mode = next; tick = 0; shots = []; held = 0;
+    count.textContent = bubble.textContent = ""; count.className = "";
+    strip.classList.remove("out");
+    canvas.hidden = mode !== "game";
+    for (const b of document.querySelectorAll("[data-mode]")) b.setAttribute("aria-pressed", String(b.dataset.mode === mode));
+    wear(mode === "photo" ? 4 : 0);
+    if (mode === "game") { newGame(); drawGame(); }
+  }
+  function chatStep() {              // you ask, he listens, thinks, answers
+    const [ask, reply] = talk[turn % talk.length], t = tick % 34;
+    if (t === 1) { wear(1); bubble.textContent = "You: " + ask; }
+    if (t === 11) { wear(2); bubble.textContent = "…"; }
+    if (t === 17) { wear(3); bubble.textContent = reply; }
+    if (t === 28) wear(4);
+    if (t === 33) { turn++; bubble.textContent = ""; wear(0); }
+  }
+  function photoStep() {             // 3, 2, 1, flash: four times, then the strip prints
+    const shot = Math.floor((tick - 1) / 14), t = (tick - 1) % 14;
+    if (shot < 4) {
+      if (t === 0) { wear([4, 5, 6, 7][shot]); bubble.textContent = `Photo ${shot + 1} of 4`; }
+      count.className = t === 12 ? "flash" : "";
+      count.textContent = t < 12 ? 3 - Math.floor(t / 4) : "";
+      if (t === 12) shots.push(mood);
+    } else if (shot === 4 && t === 0) {
+      count.textContent = ""; bubble.textContent = "Printing your strip!";
+      strip.replaceChildren(...shots.map((row) => el("i", { style: `background-position:${spot(row, 2)}` })));
+      strip.classList.add("out");
+    } else if (shot >= 9) { tick = 0; shots = []; strip.classList.remove("out"); }
+  }
+  function drawGame() {
+    pen.fillStyle = "#c9e4c3"; pen.fillRect(0, 0, 160, 96);
+    pen.fillStyle = "#123c35";
+    pen.fillRect(game.star - 1, game.y - 4, 3, 9); pen.fillRect(game.star - 4, game.y - 1, 9, 3);
+    pen.fillRect(game.x - 12, 85, 24, 5);
+    pen.font = "8px monospace";
+    pen.fillText(`STARS ${game.score}`, 5, 10); pen.fillText("♥".repeat(Math.max(game.lives, 0)), 130, 10);
+    if (!game.lives) { pen.fillText("GAME OVER", 58, 44); pen.fillText("press the red button", 32, 56); }
+  }
+  function gameStep() {
+    if (!game.lives) return;
+    if (game.auto) game.vx = Math.max(-4, Math.min(4, game.star - game.x));
+    game.x = Math.max(12, Math.min(148, game.x + game.vx));
+    game.y += 2 + Math.min(game.score, 20) / 10;
+    if (game.y >= 84) {
+      if (Math.abs(game.star - game.x) < 16) game.score++; else game.lives--;
+      game.y = 0; game.star = 10 + Math.random() * 140;
+    }
+    drawGame();
+  }
+  function act(name) {
+    if (name === "mode") return setMode({ chat: "photo", photo: "game", game: "chat" }[mode]);
+    if (name === "face") return wear((mood + 1) % 10);
+    if (mode === "game") { newGame(); game.auto = false; drawGame(); }
+    else { if (mode === "photo") { shots = []; strip.classList.remove("out"); } else { turn++; } tick = 0; held = 0; if (reduced) { bubble.textContent = mode === "chat" ? talk[turn % talk.length][1] : "Say cheese!"; wear(4); } }
+  }
+  const steer = (dir) => {
+    if (mode === "game") { game.auto = false; game.vx = dir === "left" ? -4 : dir === "right" ? 4 : 0; if (reduced) gameStep(); }
+    else { held = 20; bubble.textContent = ""; wear({ up: 5, left: 6, right: 7, down: 9 }[dir]); }
+  };
+  for (const b of document.querySelectorAll("[data-mode]")) b.onclick = () => setMode(b.dataset.mode);
+  for (const b of document.querySelectorAll("[data-act]")) b.onclick = () => act(b.dataset.act);
+  for (const b of document.querySelectorAll("[data-dir]")) b.onclick = () => steer(b.dataset.dir);
+  byId("bmo").addEventListener("keydown", (e) => {
+    const dir = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" }[e.key];
+    if (dir) { e.preventDefault(); steer(dir); }
+  });
+  wear(0);
+  whileSeen(byId("bmo"), () => {
+    if (mode === "game") { if (!reduced) gameStep(); return 60; }
+    frame = (frame + 1) % 6; screenEl.style.backgroundPosition = spot(mood, frame);
+    if (held) held--;
+    else if (!reduced) { tick++; mode === "chat" ? chatStep() : photoStep(); }
+    return 170;
+  });
+
+  // ---- galleries ----
+  const viewer = byId("viewer");
+  const isVideo = (file) => /\.(mp4|webm|mov)$/i.test(file);
+  function media(item, full) {
+    if (!isVideo(item.file)) return el("img", { src: item.file, alt: item.title || "", loading: "lazy" });
+    return el("video", { src: item.file, muted: !full, loop: true, playsInline: true, controls: full, autoplay: full, preload: "metadata" });
+  }
+  const player = new IntersectionObserver((list) => list.forEach(({ target, isIntersecting }) => {
+    if (isIntersecting && !reduced) target.play().catch(() => {}); else target.pause();
+  }), { threshold: 0.4 });
+  for (const gallery of document.querySelectorAll(".gallery")) {
+    const items = (window.WORKS || {})[gallery.dataset.kind] || [];
+    for (const item of items) {
+      const button = el("button", { className: "piece", type: "button" }), shown = media(item, false), caption = el("figcaption");
+      caption.append(el("span", { textContent: item.title || "" }), el("small", { textContent: item.note || "" }));
+      button.setAttribute("aria-label", "Open " + (item.title || item.file));
+      button.append(shown, caption);
+      button.onclick = () => {
+        viewer.querySelector("div").replaceChildren(media(item, true));
+        viewer.querySelector("span").textContent = [item.title, item.note].filter(Boolean).join(" · ");
+        viewer.showModal();
+      };
+      gallery.append(button);
+      if (shown.tagName === "VIDEO") player.observe(shown);
+    }
+    gallery.parentElement.hidden = !items.length;              // an empty gallery is not shown
+  }
+  document.querySelectorAll("video[data-auto]").forEach((v) => player.observe(v));   // game captures play while on screen
+  for (const button of document.querySelectorAll("[data-show]")) button.onclick = () => {
+    for (const other of document.querySelectorAll("[data-show]")) other.setAttribute("aria-pressed", String(other === button));
+    for (const view of byId("eyecon").children) view.hidden = view.dataset.view !== button.dataset.show;
+    const video = byId("eyecon").querySelector("video");
+    if (video.hidden) video.pause(); else video.play().catch(() => {});
+  };
+  viewer.querySelector("button").onclick = () => viewer.close();
+  viewer.addEventListener("click", (e) => { if (e.target === viewer) viewer.close(); });
+  viewer.addEventListener("close", () => viewer.querySelector("div").replaceChildren());   // stops the video
+
+  // ---- getting around: project cards open case studies (the address says which one), filters, search ----
+  const projects = [
+    ["p-tracker", "Kirayu Tracker", "apps", "rust tauri react windows accounts dashboard"],
+    ["p-delivery", "Automated delivery", "apps", "automation lua orders statistics bot"],
+    ["p-eyecon", "EyeCon", "games", "ui ux design capstone supabase javascript wcag"],
+    ["p-bmo", "BMO", "hardware", "llm ai assistant photobooth printer game esp32 python freecad blender robot"],
+    ["p-village", "Chiikawa village", "games", "phaser react typescript life sim llm"],
+    ["p-cctv", "KIRAYU CCTV", "apps", "cameras electron ffmpeg rtsp"],
+  ];
+  const places = [...projects,
+    ["all", "All work", "page", "projects list filter"],
+    ["journey", "Timeline", "section", "dates history"],
+    ["design", "Design & motion", "section", "graphic posters video animation blender gallery"],
+    ["about", "About", "section", "skills tools room pixel art"],
+    ["contact", "Contact", "section", "github"],
+  ];
+  const cards = [...byId("cards").children];
+  const siteTitle = document.title;
+  const memory = {};                     // where you were on the front page and the work page
+  let at = -1, view = "home", last = "";
+  history.scrollRestoration = "manual";
+  const current = (id) => document.querySelectorAll(".dock a").forEach((a) => a.toggleAttribute("aria-current", a.hash === "#" + id));
+  function route() {
+    const id = location.hash.slice(1), from = view;
+    if (id === "contact" && view !== "home") return;
+    at = projects.findIndex((p) => p[0] === id);
+    view = at >= 0 ? "case" : id === "all" ? "all" : "home";
+    if (from !== view && from !== "case") memory[from] = { y: scrollY, id: last };
+    last = id;
+    document.body.classList.toggle("reading", view === "case");
+    document.body.classList.toggle("browsing", view === "all");
+    for (const [i, [pid]] of projects.entries()) byId(pid).classList.toggle("open", i === at);
+    document.title = view === "case" ? `${projects[at][1]} — Kirayu` : siteTitle;
+    if (view === "case") scrollTo({ top: 0, behavior: "instant" });
+    else if (from !== view) {            // coming back goes to where you were
+      const was = memory[view];
+      if (view === "all") scrollTo({ top: was && from === "case" ? was.y : 0, behavior: "instant" });
+      else if (was && was.id === id) scrollTo({ top: was.y, behavior: "instant" });
+      else (byId(id) || byId("top")).scrollIntoView({ behavior: "instant" });
+    }
+    if (view !== "home") current("work");
+    onScroll();
+  }
+
+  // selected work shows one project at a time; the about text lights up word by word
+  const show = byId("work"), slides = [...show.querySelectorAll(".slide")], ticks = [...show.querySelectorAll(".ticks button")];
+  const flat = matchMedia("(max-width: 860px), (max-height: 640px), (prefers-reduced-motion: reduce)");
+  const statement = byId("statement");
+  statement.replaceChildren(...statement.textContent.split(" ").flatMap((w) => [el("span", { textContent: w }), " "]));
+  const words = [...statement.children];
+  function onScroll() {
+    const root = document.documentElement, end = root.scrollHeight - innerHeight;
+    root.style.setProperty("--read", end > 0 ? Math.min(1, scrollY / end) : 0);
+    const text = statement.getBoundingClientRect();
+    const lit = reduced ? words.length : ((innerHeight * 0.82 - text.top) / (text.height + innerHeight * 0.22)) * words.length;
+    words.forEach((w, i) => w.classList.toggle("lit", i < lit));
+    const box = show.getBoundingClientRect(), span = box.height - innerHeight;
+    const now = span > 0 ? Math.max(0, Math.min(slides.length - 1, Math.floor((-box.top / span) * slides.length))) : 0;
+    slides.forEach((s, i) => { s.classList.toggle("on", i === now); s.inert = !flat.matches && i !== now; });
+    ticks.forEach((t, i) => t.toggleAttribute("aria-current", i === now));
+  }
+  ticks.forEach((tick, i) => (tick.onclick = () => {
+    const box = show.getBoundingClientRect();
+    scrollTo({ top: scrollY + box.top + ((i + 0.5) / slides.length) * (box.height - innerHeight), behavior: reduced ? "instant" : "smooth" });
+  }));
+  flat.addEventListener("change", onScroll);
+  addEventListener("resize", onScroll);
+
+  // the big number counts up the first time it is seen
+  const counter = byId("countUp");
+  if (!reduced) {
+    counter.textContent = "0";
+    new IntersectionObserver(([e], watch) => {
+      if (!e.isIntersecting) return;
+      watch.disconnect();
+      const start = performance.now();
+      (function step(t) {
+        const done = Math.max(0, Math.min(1, (t - start) / 1500));
+        counter.textContent = Math.round(114 * (1 - (1 - done) ** 3));
+        if (done < 1) requestAnimationFrame(step);
+      })(start);
+    }, { threshold: 0.6 }).observe(counter);
+  }
+
+  const go = (id) => { if (location.hash === "#" + id) byId(id).scrollIntoView(); else location.hash = id; };
+  addEventListener("hashchange", route);
+  addEventListener("scroll", () => requestAnimationFrame(onScroll), { passive: true });
+
+  for (const card of cards) {
+    const video = card.querySelector("video");
+    if (!video || reduced) continue;
+    for (const on of ["pointerenter", "focus"]) card.addEventListener(on, () => video.play().catch(() => {}));
+    for (const off of ["pointerleave", "blur"]) card.addEventListener(off, () => video.pause());
+  }
+  for (const button of document.querySelectorAll("[data-filter]")) button.onclick = () => {
+    const want = button.dataset.filter;
+    for (const other of document.querySelectorAll("[data-filter]")) other.setAttribute("aria-pressed", String(other === button));
+    for (const card of cards) card.hidden = want !== "all" && !card.dataset.cat.split(" ").includes(want);
+  };
+
+  const find = byId("find"), query = byId("query"), results = byId("results");
+  let found = places, picked = 0;
+  const choose = (id) => { find.close(); go(id); };
+  function list() {
+    const words = query.value.toLowerCase().split(/\s+/).filter(Boolean);
+    found = places.filter((p) => words.every((w) => (p[1] + " " + p[2] + " " + p[3]).toLowerCase().includes(w)));
+    picked = Math.max(0, Math.min(picked, found.length - 1));
+    results.replaceChildren(...found.map(([id, name, kind], i) => {
+      const li = el("li"), b = el("button", { type: "button" });
+      b.setAttribute("aria-selected", String(i === picked));
+      b.append(el("span", { textContent: name }), el("small", { textContent: kind }));
+      b.onclick = () => choose(id);
+      li.append(b); return li;
+    }));
+    if (!found.length) results.append(el("li", { className: "none", textContent: "Nothing matches. Try “game”, “rust” or “video”." }));
+    results.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
+  }
+  const search = () => { if (find.open || byId("viewer").open) return; query.value = ""; picked = 0; list(); find.showModal(); query.focus(); };
+  query.oninput = () => { picked = 0; list(); };
+  query.onkeydown = (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); picked = (picked + (e.key === "ArrowDown" ? 1 : found.length - 1)) % (found.length || 1); list(); }
+    else if (e.key === "Enter" && found[picked]) { e.preventDefault(); choose(found[picked][0]); }
+  };
+  find.addEventListener("click", (e) => { if (e.target === find) find.close(); });
+  byId("seek").onclick = search;
+
+  const move = (by) => { const next = at >= 0 && projects[at + by]; if (next) go(next[0]); };
+  addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); return search(); }
+    if (find.open || byId("viewer").open || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.("#bmo, input, textarea")) return;
+    if (e.key === "/") { e.preventDefault(); search(); }
+    else if (e.key === "ArrowRight") move(1);
+    else if (e.key === "ArrowLeft") move(-1);
+  });
+
+  // ---- in a hurry? a key or scroll during the opening jumps to its end (a click or tap does not) ----
+  const born = performance.now(), hurry = ["keydown", "wheel", "touchmove"];
+  function skip() {
+    for (const on of hurry) removeEventListener(on, skip);
+    if (performance.now() - born > 5300) return;
+    for (const a of document.getAnimations()) if (a.effect.getTiming().iterations !== Infinity) a.finish();
+    document.querySelectorAll(".reveal").forEach((n) => n.classList.add("in"));
+  }
+  for (const on of hurry) addEventListener(on, skip, { passive: true });
+  route();                                              // the opening plays on every load, whatever the address
+  if (document.documentElement.classList.contains("in-os")) {
+    for (const c of document.querySelectorAll(".case")) c.prepend(...c.querySelectorAll(":scope > .stage"));   // the demo first
+    skip();
+  }
+
+  // ---- scroll reveal (after the intro) and the active tab ----
+  const seen = new IntersectionObserver((list) => list.forEach((i) => {
+    if (i.isIntersecting) { i.target.classList.add("in"); seen.unobserve(i.target); }
+  }), { threshold: 0.08 });
+  setTimeout(() => document.querySelectorAll(".reveal").forEach((n) => seen.observe(n)), reduced ? 0 : 4600);
+  const spy = new IntersectionObserver((list) => list.forEach((i) => {
+    if (i.isIntersecting && view === "home") current(i.target.id === "featured" ? "work" : i.target.id);
+  }), { rootMargin: "-45% 0px -50% 0px" });
+  document.querySelectorAll(".home > header, .home > section, #contact").forEach((n) => spy.observe(n));
+</script>
+</html>

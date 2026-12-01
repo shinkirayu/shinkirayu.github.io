@@ -26,8 +26,8 @@ const directory: Processes = {
     backgroundColor: "#FFF",
     Component: dynamic(() => import("components/apps/Browser")),
     defaultSize: {
-      height: 500,
-      width: 600,
+      height: 640,
+      width: 960,
     },
     icon: "/System/Icons/chromium.webp",
     title: "Browser",

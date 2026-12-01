@@ -1,6 +1,17 @@
-Hi, I'm Kirayu.
+Hi, I'm Kirayu, a developer and designer.
 
-This desktop is my portfolio. Open the folders to see my projects,
-and double-click a video to watch it.
+I build desktop apps that run unattended, browser games and a handheld BMO,
+and I make graphic design and motion graphics. My delivery system completed
+114 orders in five days, and EyeCon, a capstone game, teaches interface
+design by having players fix client websites.
 
-(Placeholder - replace this text with your own introduction.)
+Languages       Rust, TypeScript, JavaScript, Python, Lua
+Apps & web      Tauri, Electron, React, Vite
+Data            PocketBase, Supabase
+Games           Phaser, Canvas
+Hardware & 3D   ESP32, thermal printing, FreeCAD, Blender
+
+GitHub: https://github.com/shinkirayu
+
+On this desktop: open Portfolio for everything, double-click an app to try
+it, or open the Videos and Pictures folders.

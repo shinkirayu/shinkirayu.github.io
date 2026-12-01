@@ -1,2 +1,0 @@
-Put a folder per project here, with its pictures (.png, .jpg), videos (.mp4) and notes (.txt).
-They show up on the desktop the next time the site is built.
