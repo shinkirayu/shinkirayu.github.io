@@ -10,22 +10,21 @@ const StyledTaskbar = styled.nav`
   contain: size layout;
   display: flex;
   height: ${TASKBAR_HEIGHT}px;
-  justify-content: center;
+  justify-content: flex-start;
 
-  /* Windows 11: start, search and the open apps sit together in the middle */
+  /* Windows 10: start, search and the open apps line up from the left edge */
   > button:nth-of-type(1),
   > button:nth-of-type(2) {
-    border-radius: 4px;
-    height: 40px;
+    height: 100%;
     left: auto;
     position: relative;
   }
 
   > ol {
     flex: 0 1 auto;
-    height: 40px;
+    height: 100%;
     left: auto;
-    max-width: 50vw;
+    max-width: 60vw;
     position: relative;
     right: auto;
   }

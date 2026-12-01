@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import styled from "styled-components";
 
-// A Windows 11 style tray: hidden-icons chevron, mic, network and volume icons, then a two-line time and date.
+// A Windows 10 style tray: hidden-icons chevron, mic, network and volume icons, then a two-line time and date.
 // The icons are decoration only; the time and date button opens the calendar.
 
 const StyledTray = styled.div`
@@ -25,9 +25,8 @@ const StyledTray = styled.div`
   .icons,
   button {
     align-items: center;
-    border-radius: 4px;
     display: flex;
-    height: 40px;
+    height: 100%;
     padding: 0 8px;
   }
 
