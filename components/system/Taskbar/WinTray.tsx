@@ -68,9 +68,11 @@ type WinTrayProps = {
 };
 
 const WinTray: FC<WinTrayProps> = ({ calendarVisible, toggleCalendar }) => {
-  const [[time, date], setNow] = useState(() => read(new Date()));
+  // empty until mounted: the page is built ahead of time, so the visitor's own clock fills it in
+  const [[time, date], setNow] = useState<[string, string]>(["", ""]);
 
   useEffect(() => {
+    setNow(read(new Date()));
     const timer = window.setInterval(() => setNow(read(new Date())), 10000);
 
     return () => window.clearInterval(timer);
