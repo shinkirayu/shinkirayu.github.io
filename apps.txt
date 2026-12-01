@@ -1,0 +1,11 @@
+# Websites on the desktop. Each line becomes an icon that opens the website in the desktop's browser.
+# Add, change or delete a line, commit, and the site updates itself (about 5 minutes).
+#
+#   Name | web address | icon (optional) | folder (optional)
+#
+# icon:   a picture in public/Apps (like /Apps/nadine.png) or a web address of a picture; empty = browser icon
+# folder: where the icon goes: empty = the desktop, "Start Menu/Games" = the Games folder in the Start menu,
+#         "Desktop/Projects" = the Projects folder on the desktop
+# Add "new tab" after the folder to open the website in a real browser tab instead.
+
+Nadine's Portfolio | https://nadineportfolio.vercel.app/ | /Apps/nadine.png

@@ -67,7 +67,7 @@ const sizes = {
       borderSize: "2px",
       fontSize: "12px",
       iconSize: "24px",
-      maxWidth: "160px",
+      maxWidth: "48px",
       peekControlsHeight: 36,
       peekImage: {
         height: 82,

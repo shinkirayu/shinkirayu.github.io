@@ -13,7 +13,7 @@ const StyledTaskbarEntry = styled(motion.li)<StyledTaskbarEntryProps>`
   overflow: hidden;
   place-content: center;
   position: relative;
-  width: 48px; /* Windows 10: one icon per app, no label */
+  width: ${({ theme }) => theme.sizes.taskbar.entry.maxWidth}; /* Windows 10: one square icon per app */
 
   &::before {
     background-color: ${({ $foreground, $progress, theme }) =>
