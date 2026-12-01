@@ -23,14 +23,15 @@ const WebApp: FC<ComponentProcessProps> = ({ id }) => {
       if (kirayuWin === "min" || kirayuWin === "minimize") onMinimize();
       else if (kirayuWin === "max" || kirayuWin === "toggle-maximize") onMaximize();
       else if (kirayuWin === "close") onClose();
-      else if (kirayuWin === "drag" && handleRef.current) {
-        // start the window's own drag as if its titlebar was pressed here; once the drag begins the desktop stops the
-        // iframe from catching the mouse, so the rest of the drag reaches the window
+      else if (kirayuWin?.startsWith("drag") && handleRef.current) {
+        // the window's own drag, as if its titlebar was pressed here; while the button is held the browser keeps
+        // the mouse in the iframe, so the app passes its moves and the release on as well
         const box = frame.getBoundingClientRect();
+        const at = { bubbles: true, button: 0, clientX: box.left + x, clientY: box.top + y };
 
-        handleRef.current.dispatchEvent(
-          new MouseEvent("mousedown", { bubbles: true, button: 0, clientX: box.left + x, clientY: box.top + y })
-        );
+        if (kirayuWin === "drag") handleRef.current.dispatchEvent(new MouseEvent("mousedown", at));
+        else if (kirayuWin === "dragmove") document.dispatchEvent(new MouseEvent("mousemove", at));
+        else if (kirayuWin === "dragend") document.dispatchEvent(new MouseEvent("mouseup", at));
       }
     };
 

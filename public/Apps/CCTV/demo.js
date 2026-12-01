@@ -18,7 +18,11 @@
     onFs: (f) => listeners.fs.push(f),
   };
   // the grip (and a double-click on it) moves or maximises the desktop window, like the real window's drag area
-  addEventListener("mousedown", (e) => { if (e.button === 0 && e.target.closest(".grip")) { e.preventDefault(); parent.postMessage({ kirayuWin: "drag", x: e.clientX, y: e.clientY }, "*"); } });
+  let dragging = false;
+  const post = (kirayuWin, e) => parent.postMessage({ kirayuWin, x: e.clientX, y: e.clientY }, "*");
+  addEventListener("mousedown", (e) => { if (e.button === 0 && e.target.closest(".grip")) { e.preventDefault(); dragging = true; post("drag", e); } });
+  addEventListener("mousemove", (e) => dragging && post("dragmove", e));
+  addEventListener("mouseup", (e) => { if (dragging) { dragging = false; post("dragend", e); } });
   addEventListener("dblclick", (e) => { if (e.target.closest(".grip")) parent.postMessage({ kirayuWin: "max" }, "*"); });
   document.addEventListener("fullscreenchange", () => emit("fs", !!document.fullscreenElement));
 

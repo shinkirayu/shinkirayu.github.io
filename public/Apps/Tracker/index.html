@@ -137,7 +137,11 @@ location.hash = (new URLSearchParams(location.search).get("p") || "/relaunch").r
 </script>
 <style>.electron-drag-region{pointer-events:auto}</style>
 <script>
-addEventListener("mousedown", (e) => { if (e.button === 0 && e.target.closest(".electron-drag-region")) { e.preventDefault(); parent.postMessage({ kirayuWin: "drag", x: e.clientX, y: e.clientY }, "*"); } });
+let dragging = false;
+const post = (kirayuWin, e) => parent.postMessage({ kirayuWin, x: e.clientX, y: e.clientY }, "*");
+addEventListener("mousedown", (e) => { if (e.button === 0 && e.target.closest(".electron-drag-region")) { e.preventDefault(); dragging = true; post("drag", e); } });
+addEventListener("mousemove", (e) => dragging && post("dragmove", e));
+addEventListener("mouseup", (e) => { if (dragging) { dragging = false; post("dragend", e); } });
 addEventListener("dblclick", (e) => { if (e.target.closest(".electron-drag-region")) parent.postMessage({ kirayuWin: "toggle-maximize" }, "*"); });
 </script>
 </body>
