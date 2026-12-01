@@ -24,7 +24,7 @@ export const DEFAULT_CLOSE_EFFECT = "None";
 
 export const DEFAULT_THEME: ThemeName = "defaultTheme";
 
-export const DEFAULT_WALLPAPER = "GALAXY";
+export const DEFAULT_WALLPAPER = "/Users/Public/Pictures/Wallpaper.png";
 
 export const DEFAULT_WALLPAPER_FIT: WallpaperFit = "fill";
 
@@ -373,7 +373,7 @@ export const DEFAULT_TEXT_FILE_SAVE_PATH = `${DESKTOP_PATH}/Untitled.txt`;
 
 export const DEFAULT_SCROLLBAR_WIDTH = 17;
 
-export const TASKBAR_HEIGHT = 30;
+export const TASKBAR_HEIGHT = 48;
 
 export const PACKAGE_DATA = {
   alias: "daedalOS",

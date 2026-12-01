@@ -58,10 +58,10 @@ const sizes = {
       buttonWidth: "40px",
       chatWidth: 415,
     },
-    blur: "5px",
+    blur: "30px",
     button: {
-      iconSize: "15px",
-      width: 36,
+      iconSize: "22px",
+      width: 44,
     },
     entry: {
       borderSize: "2px",

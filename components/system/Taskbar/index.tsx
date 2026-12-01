@@ -1,7 +1,6 @@
 import { AnimatePresence } from "motion/react";
 import dynamic from "next/dynamic";
 import { useState } from "react";
-import Clock from "components/system/Taskbar/Clock";
 import {
   importAIButton,
   importAIChat,
@@ -14,6 +13,7 @@ import StartButton from "components/system/Taskbar/StartButton";
 import StyledTaskbar from "components/system/Taskbar/StyledTaskbar";
 import TaskbarEntries from "components/system/Taskbar/TaskbarEntries";
 import useTaskbarContextMenu from "components/system/Taskbar/useTaskbarContextMenu";
+import WinTray from "components/system/Taskbar/WinTray";
 import { useShowAI } from "hooks/useWindowAI";
 import { CLOCK_CANVAS_BASE_WIDTH, FOCUSABLE_ELEMENT } from "utils/constants";
 import { haltEvent } from "utils/functions";
@@ -30,7 +30,7 @@ const Taskbar: FC = () => {
   const [searchVisible, setSearchVisible] = useState(false);
   const [calendarVisible, setCalendarVisible] = useState(false);
   const [aiVisible, setAIVisible] = useState(false);
-  const [clockWidth, setClockWidth] = useState(CLOCK_CANVAS_BASE_WIDTH);
+  const clockWidth = CLOCK_CANVAS_BASE_WIDTH * 3;   // room for the Windows 11 tray
   const hasAI = useShowAI();
   const toggleStartMenu = (showMenu?: boolean): void =>
     setStartMenuVisible((currentMenuState) => showMenu ?? !currentMenuState);
@@ -80,12 +80,9 @@ const Taskbar: FC = () => {
           toggleSearch={toggleSearch}
         />
         <TaskbarEntries clockWidth={clockWidth} hasAI={hasAI} />
-        <Clock
+        <WinTray
           calendarVisible={calendarVisible}
-          hasAI={hasAI}
-          setClockWidth={setClockWidth}
           toggleCalendar={toggleCalendar}
-          width={clockWidth}
         />
         {hasAI && <AIButton aiVisible={aiVisible} toggleAI={toggleAI} />}
       </StyledTaskbar>
