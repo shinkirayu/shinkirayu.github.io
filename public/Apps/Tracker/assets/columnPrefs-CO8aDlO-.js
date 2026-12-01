@@ -1,0 +1,1 @@
+function e(e,t){let n=Object.keys(t);function r(){return Object.fromEntries(n.map(e=>[e,!0]))}function i(){try{let t=localStorage.getItem(e);if(!t)return r();let n=JSON.parse(t);return{...r(),...n}}catch{return r()}}function a(t){try{localStorage.setItem(e,JSON.stringify(t))}catch{}}return{ALL_COLUMNS:n,COLUMN_LABELS:t,loadColumnPrefs:i,saveColumnPrefs:a}}export{e as t};

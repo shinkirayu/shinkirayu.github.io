@@ -1,0 +1,229 @@
+/* =====================================================
+   EyeCon — Synthesized UI sound effects (Web Audio API)
+   No audio asset files are used — every effect is a tiny
+   procedural blip so the game stays a zero-dependency,
+   open-index.html project. Exposes window.EC_SOUND.
+===================================================== */
+(function(){
+
+  let ctx = null;
+  let enabled = true;
+  let volume = 0.6;
+  let musicEnabled = true;
+  let musicVolume = 0.28;
+
+  function getCtx(){
+    if(ctx) return ctx;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return null;
+    ctx = new AC();
+    return ctx;
+  }
+
+  // Unlocks/resumes the AudioContext — browsers require a user gesture,
+  // so this is called on the first pointerdown anywhere in the app.
+  function unlock(){
+    startMusic(); // inside the tap itself, so Safari allows playback
+    const c = getCtx();
+    if(!c) return;
+    loadKeyPack();
+    if(c.state === 'suspended') c.resume();
+  }
+
+  function setEnabled(v){ enabled = !!v; }
+  function setVolume(v){ volume = Math.max(0, Math.min(1, v)); }
+
+  // Background music: music1 → music2 → music3, then back to music1.
+  const TRACKS = [1,2,3].map(n => `assets/sounds/music/music${n}.mp3`);
+  let track = 0;
+  const music = new Audio(TRACKS[0]);
+  music.preload = 'none';
+  music.addEventListener('ended', ()=>{ track = (track + 1) % TRACKS.length; music.src = TRACKS[track]; startMusic(); });
+  function startMusic(){
+    if(!musicEnabled || document.hidden) return;
+    music.volume = musicVolume;
+    music.play().catch(()=>{});
+  }
+  function stopMusic(){ music.pause(); }
+  function setMusicEnabled(v){
+    musicEnabled = !!v;
+    if(!musicEnabled) stopMusic();
+    else startMusic();
+  }
+  function setMusicVolume(v){
+    musicVolume = Math.max(0, Math.min(1, v));
+    music.volume = musicVolume;
+  }
+
+  function tone(freq, { duration=0.12, type='sine', gain=0.22, delay=0, glideTo=null, attack=0.008 } = {}){
+    if(!enabled) return;
+    const c = getCtx();
+    if(!c) return;
+    const t0 = c.currentTime + delay;
+    const osc = c.createOscillator();
+    const g = c.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t0);
+    if(glideTo) osc.frequency.exponentialRampToValueAtTime(glideTo, t0 + duration);
+    g.gain.setValueAtTime(0, t0);
+    g.gain.linearRampToValueAtTime(gain * volume, t0 + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+    osc.connect(g); g.connect(c.destination);
+    osc.start(t0); osc.stop(t0 + duration + 0.02);
+  }
+
+  function noiseBurst({ duration=0.08, gain=0.12, delay=0, filterFreq=2200 } = {}){
+    if(!enabled) return;
+    const c = getCtx();
+    if(!c) return;
+    const t0 = c.currentTime + delay;
+    const bufferSize = Math.floor(c.sampleRate * duration);
+    const buffer = c.createBuffer(1, bufferSize, c.sampleRate);
+    const data = buffer.getChannelData(0);
+    for(let i=0;i<bufferSize;i++) data[i] = (Math.random()*2-1) * (1 - i/bufferSize);
+    const src = c.createBufferSource();
+    src.buffer = buffer;
+    const filt = c.createBiquadFilter();
+    filt.type = 'highpass'; filt.frequency.value = filterFreq;
+    const g = c.createGain();
+    g.gain.setValueAtTime(gain * volume, t0);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+    src.connect(filt); filt.connect(g); g.connect(c.destination);
+    src.start(t0);
+  }
+
+  // Kalimba/marimba-style pluck: a sine with a quick bright overtone.
+  function pluck(freq, delay=0, gain=0.14, duration=0.35){
+    tone(freq, { duration, type:'sine', gain, delay, attack:0.004 });
+    tone(freq*3, { duration:duration*0.25, type:'sine', gain:gain*0.18, delay, attack:0.002 });
+  }
+
+  // Soft, rounded effects to match the pastel look — no square/sawtooth buzz.
+  // Keyboard sound packs. "classic" is the built-in synthesized click; the
+  // others are optional local files in assets/sounds/keyboard (kept out of
+  // git). If a pack's files are missing, typing falls back to classic.
+  const KEY_BASE = 'assets/sounds/keyboard/';
+  const KEY_PACKS = {
+    creamy:{ name:'Creamy', letters:['creamy/letter_1.wav','creamy/letter_2.wav','creamy/letter_3.wav'],
+      Backspace:'creamy/backspace.wav', Enter:'creamy/enter.wav', ' ':'creamy/space.wav' },
+    creams:{ name:'Creams', letters:['Creams.ogg'] },
+    classic:{ name:'Classic' },
+  };
+  const KEY_PACK_PREF = 'eyecon_key_pack';
+  const keyBuffers = {};   // file -> AudioBuffer | 'loading' | 'missing'
+  let keyPackId = (()=>{ try{ return localStorage.getItem(KEY_PACK_PREF) || 'creamy'; }catch(e){ return 'creamy'; } })();
+  function packFiles(pack){ return [...(pack.letters||[]), pack.Backspace, pack.Enter, pack[' ']].filter(Boolean); }
+  function loadKeyPack(){
+    const c = getCtx(), pack = KEY_PACKS[keyPackId];
+    if(!c || !pack) return;
+    packFiles(pack).forEach(file=>{
+      if(keyBuffers[file]) return;
+      keyBuffers[file] = 'loading';
+      fetch(KEY_BASE + file).then(r => r.ok ? r.arrayBuffer() : Promise.reject())
+        .then(buf => c.decodeAudioData(buf)).then(b => { keyBuffers[file] = b; })
+        .catch(() => { keyBuffers[file] = 'missing'; });
+    });
+  }
+  function setKeyPack(id){
+    if(!KEY_PACKS[id]) return;
+    keyPackId = id;
+    try{ localStorage.setItem(KEY_PACK_PREF, id); }catch(e){}
+    loadKeyPack();
+  }
+  const KEY_VOLUME = 0.8;
+  let lastLetter = -1;
+  // Plays the pack's sound for this key (letters rotate, never the same twice in a row).
+  function playKeySample(key){
+    const pack = KEY_PACKS[keyPackId];
+    if(!enabled || !pack || !pack.letters) return false;
+    let file = pack[key];
+    if(!file){
+      let n = 0;
+      if(pack.letters.length > 1){ do{ n = Math.floor(Math.random() * pack.letters.length); }while(n === lastLetter); }
+      lastLetter = n; file = pack.letters[n];
+    }
+    const buffer = keyBuffers[file];
+    if(!buffer || typeof buffer === 'string') return false;
+    const c = getCtx(), src = c.createBufferSource(), g = c.createGain();
+    src.buffer = buffer;
+    g.gain.value = volume * KEY_VOLUME;
+    src.connect(g); g.connect(c.destination);
+    src.start();
+    src.onended = () => { src.disconnect(); g.disconnect(); };
+    return true;
+  }
+  let pendingKey = 'a';
+
+  const SOUNDS = {
+    typing: () => { if(playKeySample(pendingKey)) return; noiseBurst({duration:.018,gain:.05,filterFreq:3200}); tone(1800+Math.random()*400,{duration:.012,gain:.02,attack:.001}); },
+    click: () => { tone(620,{duration:.06,gain:.14,glideTo:520,attack:.002}); noiseBurst({duration:.012,gain:.03,filterFreq:3000}); },
+    menuOpen: () => { [523.25,659.25,783.99].forEach((f,i)=>pluck(f,i*.06,.1,.4)); },
+    menuBack: () => { pluck(659.25,0,.1,.25); pluck(523.25,.07,.09,.3); },
+    toggle: () => { tone(880,{duration:.05,gain:.1,glideTo:1100,attack:.002}); },
+    tabSwitch: () => { tone(520,{duration:.09,gain:.12,glideTo:700,attack:.004}); },
+    equip: () => { pluck(783.99,0,.12,.25); pluck(1046.5,.07,.11,.35); },
+    error: () => { tone(330,{duration:.12,gain:.14,glideTo:300}); tone(262,{duration:.2,gain:.12,delay:.1,glideTo:240}); },
+    coin: () => { pluck(1318.5,0,.12,.2); pluck(1760,.06,.12,.45); },
+    // Storybook "boing" when Piko pops in.
+    pikoPop: () => { tone(260,{duration:.14,gain:.12,glideTo:780,attack:.004}); pluck(1174.66,.1,.12,.3); },
+    // Soft page-flip blip for each new Piko line.
+    pikoLine: () => { pluck(880,0,.08,.18); pluck(1174.66,.05,.08,.22); },
+    newMail: () => { pluck(1046.5,0,.14,.35); pluck(1318.5,.12,.14,.55); },
+    pullCharge: () => {
+      noiseBurst({ duration:0.6, gain:0.04, filterFreq:900 });
+      tone(220, { duration:0.6, gain:0.1, glideTo:660, attack:0.1 });
+    },
+    revealCommon: () => { pluck(659.25,0,.14,.4); },
+    revealRare: () => { pluck(659.25,0,.14,.3); pluck(987.77,.1,.14,.5); },
+    revealEpic: () => { [659.25,783.99,987.77].forEach((f,i)=>pluck(f,i*.09,.15,.45)); },
+    revealLegendary: () => {
+      [523.25,659.25,783.99,1046.5].forEach((f,i)=>pluck(f,i*.08,.16,.4));
+      pluck(1567.98, .36, .14, .9);
+      noiseBurst({ duration:0.4, gain:0.03, delay:0.34, filterFreq:5000 });
+    },
+    pity: () => { pluck(880,0,.12,.2); pluck(1174.66,.08,.12,.35); },
+  };
+
+  function play(name){
+    const fn = SOUNDS[name];
+    if(fn) fn();
+  }
+
+  // Plays the typing sound for a specific key ('Backspace', 'Enter', ' ' or any letter).
+  function typeKey(key){ pendingKey = key || 'a'; play('typing'); pendingKey = 'a'; }
+  window.EC_SOUND = { typeKey, setKeyPack, getKeyPack: () => keyPackId, KEY_PACKS, play, setEnabled, setVolume, setMusicEnabled, setMusicVolume, unlock };
+
+  document.addEventListener('pointerdown', unlock);
+  document.addEventListener('keydown', e=>{ if(e.key === 'Enter' || e.key === ' ') unlock(); });
+  // Delegate activation, so touch, mouse and keyboard share the same sounds.
+  // Run after control handlers; their more specific effects win over clicks.
+  let lastEffect = -Infinity;
+  const originalPlay = window.EC_SOUND.play;
+  window.EC_SOUND.play = name=>{ lastEffect = performance.now(); originalPlay(name); };
+  document.addEventListener('keydown', e=>{
+    if(e.repeat || !['Enter',' '].includes(e.key)) return;
+    const control = e.target.closest('[role="button"]:not(button)');
+    if(control && control.getAttribute('aria-disabled') !== 'true' && performance.now()-lastEffect >= 60){
+      window.EC_SOUND.play(control.id === 'mini-desktop' ? 'menuOpen' : 'click');
+    }
+  });
+  document.addEventListener('click', e=>{
+    const control = e.target.closest('button,[role="button"],.mail-item,.mini-desktop-icon');
+    if(!control || control.disabled || control.getAttribute('aria-disabled') === 'true') return;
+    if(performance.now()-lastEffect < 60) return;
+    const name = control.matches('#mini-desktop,.desktop-icon,.mini-desktop-icon') ? 'menuOpen'
+      : control.matches('.app-back-btn,#desktop-watermark-btn') ? 'menuBack' : 'click';
+    window.EC_SOUND.play(name);
+  });
+  document.addEventListener('visibilitychange', ()=>{
+    if(document.hidden) stopMusic(); else if(ctx) unlock();
+  });
+})();
+
+// Typing in any text field clicks too (the reply composer plays its own).
+document.addEventListener('keydown', e=>{
+  if(e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  const t = e.target;
+  if(!t.closest || !t.closest('input:not([type=range]):not([type=checkbox]), textarea, [contenteditable="true"]') || t.closest('#compose-body')) return;
+  if(e.key.length === 1 || e.key === 'Backspace' || e.key === 'Enter') window.EC_SOUND.typeKey(e.key);
+});

@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>KIRAYU CCTV</title>
+<style>
+:root{--bg:#0b0e14;--panel:#141925;--line:#232a3b;--text:#e6e9f2;--mut:#8b93a7;--acc:#4f8cff;--ok:#34d399;--warn:#fbbf24;--bad:#f87171}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:15px/1.4 "Segoe UI",system-ui,sans-serif}
+body{display:flex;flex-direction:column}
+.sp{flex:1}
+button{font:inherit;color:var(--text);background:#1d2434;border:1px solid var(--line);border-radius:8px;padding:8px 14px;cursor:pointer}
+button:hover{background:#262f45}button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+button.big{font-weight:600}
+main{position:fixed;inset:0;padding:10px;display:flex}
+#grid{flex:1;display:grid;gap:12px;min-width:0;min-height:0}
+.tile{position:relative;background:#000;border:1px solid var(--line);border-radius:12px;overflow:hidden;min-width:0;min-height:0}
+body.all .tile{cursor:pointer}body.all .tile:hover{border-color:var(--acc)}
+.tile canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+.tile canvas.hd{visibility:hidden}
+.tile.r180 canvas{transform:rotate(180deg)}
+.lbl{position:absolute;left:10px;bottom:10px;display:flex;align-items:center;gap:8px;background:#000a;padding:4px 10px;border-radius:20px;font-size:13px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--bad)}
+.dot.live{background:var(--ok)}.dot.connecting{background:var(--warn);animation:p 1s infinite}
+@keyframes p{50%{opacity:.3}}
+.msg{white-space:pre-line;position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--mut);pointer-events:none;text-align:center;padding:20px}
+.tile.live .msg{display:none}
+.tools{position:absolute;right:10px;bottom:10px}
+.hide{display:none!important}
+body.fs main{padding:0}body.fs .tile{border:0;border-radius:0}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:14px;width:min(760px,94vw);max-height:90vh;padding:20px}
+dialog::backdrop{background:#000a}
+.cam{border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cam label{display:flex;flex-direction:column;font-size:12px;color:var(--mut);gap:3px}
+.cam select,.cam input{background:#0b0e14;border:1px solid var(--line);border-radius:6px;color:var(--text);padding:7px;font:inherit}
+.cam .full{grid-column:1/-1}.cam details{grid-column:1/-1;color:var(--mut)}
+.cam details div{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;margin-top:8px}
+.row{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+.hint{color:var(--mut);font-size:13px}
+#hud{position:fixed;top:16px;right:16px;z-index:30;display:flex;align-items:center;gap:2px;padding:4px;background:#141925d9;backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:12px;transition:opacity .25s}
+#hud button{width:34px;height:34px;padding:0;display:grid;place-items:center;background:none;border:0;border-radius:8px;color:var(--text);font-weight:700;font-size:13px}
+#hud button:hover{background:#2a3350}#hud button.on{background:var(--acc);color:#fff}#hud button.x:hover{background:#e81123}
+#hud svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#hud .vr{width:1px;height:20px;background:var(--line);margin:0 4px}
+#hud .grip{width:22px;height:34px;display:grid;place-items:center;color:var(--mut);cursor:grab;-webkit-app-region:drag}
+#hud .grip svg{width:14px;height:14px;fill:currentColor;stroke:none}
+.pop{position:relative}
+.menu{position:absolute;top:calc(100% + 10px);right:0;display:flex;gap:2px;padding:4px;background:#141925f2;border:1px solid var(--line);border-radius:12px}
+body.fs #hud:not(.show){opacity:0;pointer-events:none}
+.tile.drag{opacity:.4}.tile.over{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+#hud .grip,#hud [data-i=min],#hud [data-i=max],#hud .x{display:none}</style></head><body>
+<div id="hud">
+  <span class="grip" data-i="grip" title="Drag to move window"></span>
+  <button id="allBtn" data-i="grid" title="All cameras"></button>
+  <span id="camBtns" style="display:contents"></span>
+  <span class="vr"></span>
+  <div class="pop hide" id="layPop"><button id="layBtn" data-i="layout" title="Layout"></button><div id="layMenu" class="menu hide"></div></div>
+  <button id="muteBtn" class="hide" title="Sound"></button>
+  <button id="fsBtn" data-i="full" title="Fullscreen"></button>
+  <button id="setBtn" data-i="gear" title="Camera setup"></button>
+  <span class="vr"></span>
+  <button data-i="min" title="Minimize" onclick="cctv.win('min')"></button>
+  <button data-i="max" title="Maximize" onclick="cctv.win('max')"></button>
+  <button class="x" data-i="close" title="Close" onclick="cctv.win('close')"></button>
+</div>
+<main><div id="grid"></div></main>
+
+<dialog id="dlg"><h2 style="margin-top:0">Camera setup</h2>
+  <p class="hint">Find each camera's IP in your router's device list. Username/password are the camera's own login (V380: enable RTSP/ONVIF and set the device password in the V380 Pro app). Passwords are stored encrypted on this PC only.</p>
+  <div id="list"></div>
+  <div class="row"><button id="addBtn">+ Add camera</button><span class="sp"></span><button id="cancelBtn">Cancel</button><button id="saveBtn" class="on big">Save</button></div>
+</dialog>
+
+<script src="demo.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+let cams = [], port, mode = 'all', cur = null, muted = true, edit = [], lay = 'auto';
+try { lay = localStorage.getItem('layout') || 'auto'; } catch {}
+const ICONS = {
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+  layout: '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
+  auto: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M18 6l-2.5 2.5M8.5 15.5L6 18"/>',
+  row: '<rect x="3" y="6" width="5" height="12" rx="1"/><rect x="9.5" y="6" width="5" height="12" rx="1"/><rect x="16" y="6" width="5" height="12" rx="1"/>',
+  col: '<rect x="4" y="3" width="16" height="5" rx="1"/><rect x="4" y="9.5" width="16" height="5" rx="1"/><rect x="4" y="16" width="16" height="5" rx="1"/>',
+  two: '<rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/>',
+  focus: '<rect x="3" y="4" width="12" height="16" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/><rect x="17" y="13" width="4" height="7" rx="1"/>',
+  volOn: '<path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7M19 5a10 10 0 010 14"/>',
+  volOff: '<path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M22 9l-6 6M16 9l6 6"/>',
+  full: '<path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/>',
+  gear: '<path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+  min: '<path d="M5 12h14"/>', max: '<rect x="5" y="5" width="14" height="14" rx="1"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  grip: '<circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/>',
+};
+const svg = k => `<svg viewBox="0 0 24 24">${ICONS[k]}</svg>`;
+document.querySelectorAll('[data-i]').forEach(el => el.innerHTML = svg(el.dataset.i));
+const LAYOUTS = [['auto', 'Auto'], ['row', 'One row'], ['col', 'One column'], ['two', '2 per row'], ['focus', '1 big + others']];
+$('#layMenu').innerHTML = LAYOUTS.map(([k, t]) => `<button data-lay="${k}" title="${t}">${svg(k)}</button>`).join('');
+let dragId = null;
+const state = {}, msgs = {}, tiles = {};   // tiles[id] = {el, sub, hd, ar}
+
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const stateText = { live: '', connecting: 'Connecting…', offline: 'Camera offline – retrying…' };
+const url = (id, q) => `ws://127.0.0.1:${port}/${id}/${q}`;
+
+function setDot(id) {
+  const t = tiles[id]; if (!t) return;
+  t.el.querySelector('.dot').className = 'dot ' + (state[id] || 'connecting');
+  t.el.classList.toggle('live', state[id] === 'live');
+  t.el.querySelector('.msg').textContent = (stateText[state[id]] ?? '') + (state[id] === 'offline' && msgs[id] ? '\n' + msgs[id] : '');
+}
+
+// One tile per camera, created once. Its low-res stream keeps running for the life of the app.
+function makeTile(c) {
+  const el = document.createElement('div'); el.className = 'tile';
+  el.innerHTML = `<canvas class="sd"></canvas><div class="lbl"><span class="dot"></span>${esc(c.name)}</div><div class="msg"></div>`;
+  el.classList.toggle('r180', Number(c.rotate) === 180);
+  const t = tiles[c.id] = { el, ar: 1, hd: null };
+  let seen = false;
+  t.sub = new JSMpeg.Player(url(c.id, 'sub'), {
+    canvas: el.querySelector('.sd'), audio: false, videoBufferSize: 2 << 20,
+    onVideoDecode: () => { if (seen) return; seen = true; const cv = el.querySelector('.sd'); if (cv.height) { t.ar = cv.width / cv.height; layout(); } },
+  });
+  el.onclick = () => { if (mode === 'all') show(c.id); };
+  el.ondragstart = e => { dragId = c.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', c.id); setTimeout(() => el.classList.add('drag')); };
+  el.ondragend = () => { dragId = null; document.querySelectorAll('.tile').forEach(x => x.classList.remove('drag', 'over')); };
+  el.ondragover = e => { if (dragId && dragId !== c.id) { e.preventDefault(); el.classList.add('over'); } };
+  el.ondragleave = () => el.classList.remove('over');
+  el.ondrop = e => { e.preventDefault(); swap(dragId, c.id); };
+  el.ondblclick = () => { if (mode === 'single') toggleFs(); };
+  state[c.id] ||= 'connecting'; setDot(c.id);
+}
+
+// HD stream is layered on top of the low-res one and only shown once frames arrive,
+// so the picture never goes blank; if HD fails, the low-res feed stays visible.
+function startHd(id) {
+  const t = tiles[id]; if (!t || t.hd) return;
+  const cv = document.createElement('canvas'); cv.className = 'hd'; t.el.insertBefore(cv, t.el.querySelector('.lbl'));
+  let shown = false;
+  const p = new JSMpeg.Player(url(id, 'main'), {
+    canvas: cv, audio: true, videoBufferSize: 4 << 20,
+    onVideoDecode: () => { if (shown) return; shown = true; cv.style.visibility = 'visible'; },
+  });
+  p.volume = muted ? 0 : 1; t.hd = { p, cv };
+}
+function stopHd(id) { const t = tiles[id]; if (!t || !t.hd) return; try { t.hd.p.destroy(); } catch {} t.hd.cv.remove(); t.hd = null; }
+
+// Arrange tiles. 'auto' picks the columns that make the video as large as possible.
+function layout() {
+  const grid = $('#grid'), single = mode === 'single', vis = single ? [cur] : cams.map(c => c.id), n = vis.length || 1;
+  const l = single ? 'auto' : lay;
+  cams.forEach(c => { const s = tiles[c.id]?.el.style; if (s) s.gridRow = s.gridColumn = ''; });
+  if (l === 'focus' && n > 1) {
+    const f = cams[0].id;
+    grid.style.gridTemplateColumns = 'minmax(0,3fr) minmax(0,1fr)';
+    grid.style.gridTemplateRows = `repeat(${n - 1},minmax(0,1fr))`;
+    let r = 1;
+    cams.forEach(c => { const s = tiles[c.id].el.style; if (c.id === f) { s.gridColumn = '1'; s.gridRow = `1 / span ${n - 1}`; } else { s.gridColumn = '2'; s.gridRow = String(r++); } });
+    return;
+  }
+  let best = { row: n, col: 1, two: Math.min(2, n) }[l];
+  if (!best) {
+    const ar = vis.map(id => tiles[id]?.ar || 1).reduce((a, b) => a + b, 0) / n;
+    const W = grid.clientWidth, H = grid.clientHeight, g = 12;
+    let area = 0; best = 1;
+    for (let c = 1; c <= n; c++) {
+      const r = Math.ceil(n / c), cw = (W - g * (c - 1)) / c, ch = (H - g * (r - 1)) / r, w = Math.min(cw, ch * ar);
+      if (w * w / ar > area) { area = w * w / ar; best = c; }
+    }
+  }
+  grid.style.gridTemplateColumns = `repeat(${best},minmax(0,1fr))`;
+  grid.style.gridTemplateRows = `repeat(${Math.ceil(n / best)},minmax(0,1fr))`;
+}
+
+// Dragging a camera onto another swaps their positions; the order is remembered.
+function swap(a, b) {
+  const i = cams.findIndex(c => c.id === a), j = cams.findIndex(c => c.id === b);
+  if (i < 0 || j < 0 || i === j) return;
+  [cams[i], cams[j]] = [cams[j], cams[i]];
+  cctv.saveOrder(cams.map(c => c.id));
+  cams.forEach(c => $('#grid').append(tiles[c.id].el));
+  render();
+}
+
+function show(id) { cur = id; mode = 'single'; render(); }
+
+function render() {
+  if (mode === 'single' && !tiles[cur]) mode = 'all';
+  document.body.className = (document.body.classList.contains('fs') ? 'fs ' : '') + mode;
+  const grid = $('#grid');
+  if (!cams.length) { grid.innerHTML = '<p class="hint" style="text-align:center;align-self:center">No cameras yet – click ⚙ Setup.</p>'; return; }
+  cams.forEach(c => {
+    const t = tiles[c.id]; if (t.el.parentNode !== grid) grid.append(t.el);
+    t.el.classList.toggle('hide', mode === 'single' && c.id !== cur);
+    t.el.draggable = mode === 'all';
+    if (mode === 'single' && c.id === cur) startHd(c.id); else stopHd(c.id);
+  });
+  layout();
+  $('#allBtn').className = mode === 'all' ? 'on' : '';
+  $('#allBtn').title = mode === 'single' ? 'Show all cameras' : 'All cameras';
+  $('#camBtns').innerHTML = '';
+  cams.forEach((c, i) => { const b = document.createElement('button'); b.textContent = i + 1; b.title = c.name; b.className = mode === 'single' && cur === c.id ? 'on' : ''; b.onclick = () => show(c.id); $('#camBtns').append(b); });
+  $('#muteBtn').classList.toggle('hide', mode !== 'single');
+  $('#layPop').classList.toggle('hide', mode !== 'all' || cams.length < 2);
+  if (mode !== 'all') $('#layMenu').classList.add('hide');
+  $('#layMenu').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.lay === lay));
+}
+
+// (Re)create every tile, e.g. at startup or after Setup is saved.
+function build() {
+  for (const id in tiles) { stopHd(id); try { tiles[id].sub.destroy(); } catch {} tiles[id].el.remove(); delete tiles[id]; }
+  $('#grid').innerHTML = '';
+  cams.forEach(makeTile);
+  if (!cams.some(c => c.id === cur)) { cur = null; mode = 'all'; }
+  render();
+}
+
+const toggleFs = () => cctv.fullscreen();
+$('#layBtn').onclick = e => { e.stopPropagation(); $('#layMenu').classList.toggle('hide'); };
+$('#layMenu').onclick = e => { const b = e.target.closest('button'); if (!b) return; lay = b.dataset.lay; try { localStorage.setItem('layout', lay); } catch {} $('#layMenu').classList.add('hide'); render(); };
+document.addEventListener('click', () => $('#layMenu').classList.add('hide'));
+$('#allBtn').onclick = () => { mode = 'all'; render(); };
+$('#fsBtn').onclick = toggleFs;
+const muteIcon = () => { $('#muteBtn').innerHTML = svg(muted ? 'volOff' : 'volOn'); $('#muteBtn').title = muted ? 'Sound off' : 'Sound on'; }; muteIcon();
+$('#muteBtn').onclick = () => { muted = !muted; muteIcon(); for (const id in tiles) if (tiles[id].hd) tiles[id].hd.p.volume = muted ? 0 : 1; };
+let hudTimer;
+const showHud = () => { const hud = $('#hud'); hud.classList.add('show'); clearTimeout(hudTimer); hudTimer = setTimeout(() => hud.classList.remove('show'), 2500); };
+document.addEventListener('mousemove', showHud);
+cctv.onFs(v => { document.body.classList.toggle('fs', v); showHud(); setTimeout(layout, 50); });
+window.addEventListener('resize', layout);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('fs')) toggleFs(); });
+cctv.onStatus(({ id, q, state: s, msg }) => { if (q !== 'sub') return; state[id] = s; msgs[id] = msg; setDot(id); });
+
+// ---- setup dialog ----
+function drawList() {
+  $('#list').innerHTML = edit.map((c, i) => `<div class="cam" data-i="${i}">
+    <label>Name<input data-k="name" value="${esc(c.name)}"></label>
+    <label>Camera IP address<input data-k="ip" value="${esc(c.ip)}" placeholder="192.168.1.50"></label>
+    <label>Username<input data-k="user" value="${esc(c.user)}"></label>
+    <label>Password<input data-k="newPass" type="password" placeholder="${c.hasPass ? '•••••• (saved – leave blank to keep)' : ''}"></label>
+    <details><summary>Advanced</summary><div>
+      <label>Rotate<select data-k="rotate"><option value="0" ${Number(c.rotate) !== 180 ? 'selected' : ''}>Normal</option><option value="180" ${Number(c.rotate) === 180 ? 'selected' : ''}>180°</option></select></label>
+      <label>Port<input data-k="port" value="${esc(c.port)}"></label>
+      <label>Main stream path<input data-k="mainPath" value="${esc(c.mainPath)}"></label>
+      <label>Grid stream path<input data-k="subPath" value="${esc(c.subPath)}"></label></div></details>
+    <div class="full"><button data-del="${i}">Remove camera</button></div></div>`).join('');
+}
+const blank = n => ({ id: crypto.randomUUID(), name: 'Camera ' + n, ip: '', port: 554, user: 'admin', mainPath: '/live/ch00_0', subPath: '/live/ch00_1' });
+function sync() { document.querySelectorAll('.cam').forEach(el => el.querySelectorAll('input,select').forEach(i => edit[el.dataset.i][i.dataset.k] = i.value)); }
+async function openSetup() { edit = (await cctv.getCams()).map(c => ({ ...c })); while (edit.length < 3 && !cams.length) edit.push(blank(edit.length + 1)); drawList(); $('#dlg').showModal(); }
+$('#setBtn').onclick = openSetup;
+$('#addBtn').onclick = () => { sync(); edit.push(blank(edit.length + 1)); drawList(); };
+$('#list').onclick = e => { if (e.target.dataset.del != null) { sync(); edit.splice(+e.target.dataset.del, 1); drawList(); } };
+$('#cancelBtn').onclick = () => $('#dlg').close();
+$('#saveBtn').onclick = async () => { sync(); await cctv.saveCams(edit); cams = await cctv.getCams(); $('#dlg').close(); build(); };
+
+(async () => { port = await cctv.port(); cams = await cctv.getCams(); build(); if (!cams.length) openSetup(); })();
+</script></body></html>

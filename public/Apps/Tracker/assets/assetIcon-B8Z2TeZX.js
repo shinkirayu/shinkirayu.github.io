@@ -1,0 +1,1 @@
+import{o as e}from"./pocketbase-R5TZo4Ob.js";var t=e;function n(e,n,r=`150x150`){if(!n)return null;let i=n.match(/(?:assetId|id)=(\d+)/i)??n.match(/(\d+)/);return i?`${t}/api/${e}/asset-icon?id=${i[1]}&size=${r}`:null}export{n as t};

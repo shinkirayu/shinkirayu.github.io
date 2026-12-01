@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<script>
+/* Runs before anything is drawn: a phone held sideways gets the desktop-width
+   layout from the very first paint (same formula as fitPhoneViewport in
+   js/ui-helpers.js), and the game stays hidden until its size has settled. */
+(function(){
+  if(/[?&]piko-preview\b/.test(location.search)){ window.EC_PREVIEW = true; window.EC_NO_DB = true; }
+  document.documentElement.classList.add('booting');
+  var s = Math.min(screen.width, screen.height), l = Math.max(screen.width, screen.height);
+  if(matchMedia('(pointer:coarse)').matches && (screen.orientation ? screen.orientation.type.indexOf('landscape') === 0 : screen.width > screen.height) && s < 600){
+    document.querySelector('meta[name="viewport"]').content = 'width=' + Math.max(1280, Math.round(760 * l / s)) + ', user-scalable=no, viewport-fit=cover';
+  }
+})();
+</script>
+<meta name="theme-color" content="#bfe9db" />
+<title>EyeCon</title>
+<link rel="icon" type="image/png" href="assets/sprites/piko.png" />
+
+<!-- ============ PWA / "Add to Home Screen" fullscreen support ============
+     A regular webpage can never hide Safari's own URL bar while browsing
+     normally — that chrome is the browser's, not the page's, to control.
+     The only way to get a true fullscreen, no-URL-bar experience is via
+     "Add to Home Screen": launching from that icon opens the page in its
+     own standalone window using the settings below. ============ -->
+<link rel="manifest" href="manifest.json" />
+<link rel="apple-touch-icon" href="icon.svg" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="EyeCon" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Fjalla+One&family=Quicksand:wght@500;600;700&family=Patrick+Hand&family=Just+Another+Hand&family=Modak&family=Nunito:wght@500;600;700;800&family=PT+Sans:wght@400;700&family=Autour+One&family=Roboto+Slab:wght@400;700&family=Londrina+Solid:wght@300;400&family=Niramit:wght@500;600;700&family=Righteous&family=Kumbh+Sans:wght@400;700&family=Sansation:wght@400;700&family=Boldonse&family=Liter&family=Inter:wght@400;500;600;700&family=Lilita+One&family=Kaushan+Script&family=Lato:wght@400;700&family=Mr+Dafoe&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css" />
+<link rel="stylesheet" href="css/reference.css" />
+</head>
+<body>
+<!-- Icon sheet (from assets/icons/editor-sprite.svg), kept in the page: Safari doesn't load the
+     pictures inside an icon sheet in a separate file, so those icons showed as "?" boxes on Macs. -->
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
+  <symbol id="ico-grid" viewBox="0 0 64 64"><g fill="#2F7A70"><rect x="7" y="7" width="14" height="14" rx="3"/><rect x="25" y="7" width="14" height="14" rx="3"/><rect x="43" y="7" width="14" height="14" rx="3"/><rect x="7" y="25" width="14" height="14" rx="3"/><rect x="25" y="25" width="14" height="14" rx="3"/><rect x="43" y="25" width="14" height="14" rx="3"/><rect x="7" y="43" width="14" height="14" rx="3"/><rect x="25" y="43" width="14" height="14" rx="3"/><rect x="43" y="43" width="14" height="14" rx="3"/></g></symbol>
+  <symbol id="ico-grid-settings" viewBox="0 0 64 64"><g fill="#20252B"><rect x="5" y="5" width="16" height="16" rx="3"/><rect x="24" y="5" width="16" height="16" rx="3"/><rect x="43" y="5" width="16" height="16" rx="3"/><rect x="5" y="24" width="16" height="16" rx="3"/><rect x="24" y="24" width="16" height="16" rx="3"/><rect x="43" y="24" width="16" height="16" rx="3"/><rect x="5" y="43" width="16" height="16" rx="3"/><rect x="24" y="43" width="16" height="16" rx="3"/></g><path d="M50 43l2 3 4-1 2 4-3 3 1 4-4 2-3-3-4 1-2-4 3-3-1-4z" fill="#20252B"/><circle cx="50" cy="51" r="3" fill="#FFF5DE"/></symbol>
+  <symbol id="ico-magnet" viewBox="0 0 64 64"><path d="M14 9h14v25a5 5 0 0 0 10 0V9h14v25a19 19 0 0 1-38 0z" fill="#A982E8"/><path d="M14 9h14v9H14zm24 0h14v9H38z" fill="#DED0F8"/></symbol>
+  <symbol id="ico-triangle" viewBox="0 0 64 64"><path d="M8 50V14a5 5 0 0 1 8-4l40 40a5 5 0 0 1-4 8H16a8 8 0 0 1-8-8zm13-2h18L21 30z" fill="#A982E8" fill-rule="evenodd"/></symbol>
+  <symbol id="ico-bulb" viewBox="0 0 64 64"><path d="M32 7a20 20 0 0 0-13 35c3 3 5 6 5 10h16c0-4 2-7 5-10A20 20 0 0 0 32 7z" fill="#BFE4D9"/><path d="M25 52h14v5a7 7 0 0 1-14 0z" fill="#A982E8"/><path d="M32 17a11 11 0 0 0-8 18" fill="none" stroke="#FFF5DE" stroke-width="5" stroke-linecap="round"/><g stroke="#BFE4D9" stroke-width="4" stroke-linecap="round"><path d="M32 1v3M8 12l3 3M56 12l-3 3M4 35h4M60 35h-4"/></g></symbol>
+  <symbol id="ico-eye" viewBox="0 0 64 64"><path d="M4 32c8-13 18-20 28-20s20 7 28 20c-8 13-18 20-28 20S12 45 4 32z" fill="#DED5FA"/><circle cx="32" cy="32" r="13" fill="#A982E8"/><circle cx="32" cy="32" r="7" fill="#8C61D6"/><circle cx="38" cy="25" r="5" fill="#FFF5DE"/></symbol>
+  <symbol id="ico-undo" viewBox="0 0 64 64"><image href="assets/sprites/undo-teal.png" width="64" height="64" preserveAspectRatio="xMidYMid meet"/></symbol>
+  <symbol id="ico-redo" viewBox="0 0 64 64"><image href="assets/sprites/redo-teal.png" width="64" height="64" preserveAspectRatio="xMidYMid meet"/></symbol>
+  <symbol id="ico-home" viewBox="0 0 64 64"><image href="assets/sprites/home.png" width="64" height="64" preserveAspectRatio="xMidYMid meet"/></symbol>
+  <symbol id="ico-mail" viewBox="0 0 64 64"><image href="assets/sprites/mail.png" width="64" height="64" preserveAspectRatio="xMidYMid meet"/></symbol>
+  <symbol id="ico-person" viewBox="0 0 64 64"><image href="assets/sprites/user-profile.png" width="64" height="64" preserveAspectRatio="xMidYMid meet"/></symbol>
+  <symbol id="ico-settings" viewBox="0 0 64 64"><image href="assets/sprites/settings-purple.png" width="64" height="64" preserveAspectRatio="xMidYMid meet"/></symbol>
+  <symbol id="ico-shop" viewBox="0 0 64 64"><image href="assets/sprites/shop.png" width="64" height="64" preserveAspectRatio="xMidYMid meet"/></symbol>
+  <symbol id="ico-cart" viewBox="0 0 64 64"><image href="assets/sprites/cart.png" width="64" height="64" preserveAspectRatio="xMidYMid meet"/></symbol>
+  <symbol id="ico-spark" viewBox="0 0 64 64"><path d="M32 4 38 25l21 7-21 7-6 21-7-21L4 32l21-7z" fill="#A982E8"/><circle cx="32" cy="32" r="5" fill="#FFF5DE"/></symbol>
+  <symbol id="ico-save" viewBox="0 0 64 64"><path d="M8 8h41l7 7v41H8z" fill="#A982E8"/><path d="M17 8h28v20H17zm1 32h28v16H18z" fill="#DED5FA"/><path d="M38 9v15" stroke="#A982E8" stroke-width="5"/></symbol>
+  <symbol id="ico-book" viewBox="0 0 64 64"><path d="M32 15C24 8.5 12 7.5 3 10V54C12 51.5 24 52.5 32 59C40 52.5 52 51.5 61 54V10C52 7.5 40 8.5 32 15Z" fill="#AF89EB"/><path d="M9 15.5C17 14.5 25 16 29.5 20.5V51C24 48 16.5 47.5 9 48.5Z" fill="#FFFAF3"/><path d="M55 15.5C47 14.5 39 16 34.5 20.5V51C40 48 47.5 47.5 55 48.5Z" fill="#FFFAF3"/></symbol>
+</svg>
+
+  <!-- Startup loader: shown while the game is hidden until its size settles (see the inline script in <head>). -->
+  <!-- Plain colour (same as the landing page's Play transition) so the hand-off is seamless. -->
+  <div class="app-loading-screen boot-loader" id="boot-loader" role="status" aria-label="Loading EyeCon"></div>
+
+<div id="a11y-announcer" aria-live="polite" class="sr-only"></div>
+
+<div id="app-root">
+
+  <div class="screen-area" id="screen-area">
+
+  <!-- ============ HOME / LOGIN SCREEN ============ -->
+  <section id="screen-home" class="screen active" aria-label="Home">
+    <!-- Temporary: jump straight into a level and its Piko tutorial (for checking lessons). -->
+    <nav class="dev-levels" aria-label="Test levels"><span>Test level</span>
+      <button type="button" data-dev-level="1">1</button><button type="button" data-dev-level="2">2</button><button type="button" data-dev-level="3">3</button><button type="button" data-dev-level="4">4</button><button type="button" data-dev-level="5">5</button><button type="button" data-dev-level="6">6</button><button type="button" data-dev-level="7">7</button>
+    </nav>
+    <div class="desk-scene" id="desk-scene">
+      <div class="room-scene" aria-hidden="true"><div class="room-stage">
+        <div class="room-window"></div>
+        <img class="room-wall" src="assets/landing/room/wall.svg" alt="" style="left:0.000%;top:0.000%;width:99.980%">
+        <div class="room-pattern"></div>
+        <div class="room-rail"></div>
+        <svg class="room-poster" viewBox="0 0 200 270" style="left:37.540%;top:50.218%;width:2.294%;transform:rotate(-3deg)"><rect width="200" height="270" rx="6" fill="#fff8ee"/><rect x="8" y="8" width="184" height="254" rx="3" fill="none" stroke="#f18586" stroke-width="3"/><ellipse cx="100" cy="110" rx="62" ry="46" fill="#fff" stroke="#3b172e" stroke-width="4"/><circle cx="112" cy="110" r="26" fill="#444"/><circle cx="121" cy="101" r="8" fill="#fff"/><text x="100" y="212" text-anchor="middle" font-family="Baloo 2,Bayon,sans-serif" font-weight="800" font-size="40" fill="#e34c70">eyecon</text><rect x="78.0" y="-8" width="44" height="18" fill="#ffe9a0" opacity=".85" transform="rotate(-3 100.0 0)"/></svg>
+        <svg class="room-poster" viewBox="0 0 270 190" style="left:40.217%;top:51.461%;width:3.187%;transform:rotate(2deg)"><rect width="270" height="190" rx="6" fill="#8fd0f5"/><circle cx="212" cy="52" r="24" fill="#ffe27a"/><ellipse cx="70" cy="48" rx="34" ry="12" fill="#fff"/><ellipse cx="95" cy="40" rx="22" ry="12" fill="#fff"/><path d="M0 190V120C60 90 130 100 200 130 230 142 255 140 270 135V190Z" fill="#7fd26a"/><path d="M0 190V150C70 125 160 140 270 165V190Z" fill="#5fb94d"/><rect x="5" y="5" width="260" height="180" rx="4" fill="none" stroke="#fff" stroke-width="5"/><rect x="113.0" y="-8" width="44" height="18" fill="#ffe9a0" opacity=".85" transform="rotate(-3 135.0 0)"/></svg>
+        <img class="room-cabinet" src="assets/landing/room/cabinet.svg" alt="" style="left:9.305%;top:21.380%;width:25.362%">
+        <img class="room-curtain-rod" src="assets/landing/room/curtain-rod.svg" alt="" style="left:60.739%;top:6.153%;width:30.292%">
+        <img class="room-curtains" src="assets/landing/room/curtains.svg" alt="" style="left:62.014%;top:5.656%;width:29.307%">
+        <img class="room-poster-art" src="assets/landing/room/poster-magical.png" alt="" style="left:39.5%;top:44.5%;width:6.6%">
+        <img class="room-desk" src="assets/landing/room/desk.svg" alt="" style="left:28.967%;top:72.902%;width:47.167%">
+        <img class="room-tower" src="assets/landing/room/tower.svg" alt="" style="left:36.488%;top:57.054%;width:6.715%">
+        <img class="room-monitor" src="assets/landing/room/monitor.svg" alt="" style="left:44.901%;top:53.139%;width:15.324%">
+        <img class="room-screen" src="assets/landing/room/screen.svg" alt="" style="left:45.645%;top:53.689%;width:14.047%">
+        <img class="room-logo" src="assets/landing/logo.png" alt="" style="left:52.61%;top:61.67%;width:6.6%">
+        <div class="room-glare" style="left:45.645%;top:53.689%;width:14.047%"></div>
+        <img class="room-mousepad" src="assets/landing/room/mousepad.svg" alt="" style="left:41.746%;top:74.891%;width:22.945%">
+        <img class="room-keyboard" src="assets/landing/room/keyboard.svg" alt="" style="left:44.009%;top:74.891%;width:11.687%">
+        <img class="room-mouse" src="assets/landing/room/mouse.svg" alt="" style="left:57.138%;top:75.575%;width:2.177%">
+        <img class="room-plant" src="assets/landing/room/plant.svg" alt="" style="left:59.751%;top:64.823%;width:6.326%">
+        <img class="room-lamp" src="assets/landing/room/lamp.svg" alt="" style="left:60.644%;top:57.303%;width:7.565%">
+      </div></div>
+      <div class="reference-brand" aria-hidden="true">eyecon</div>
+      <div class="home-street" aria-hidden="true">
+        <div class="street-cloud cloud-one"></div><div class="street-cloud cloud-two"></div>
+        <div class="street-building building-left"><i></i><i></i><i></i><b></b></div>
+        <div class="street-building building-mid"><i></i><i></i><i></i></div>
+        <div class="street-building building-right"><i></i><i></i><b></b></div>
+        <div class="street-tree tree-left"><span></span><i></i></div><div class="street-tree tree-right"><span></span><i></i></div>
+        <div class="street-lamp lamp-left"></div><div class="street-lamp lamp-right"></div>
+        <div class="street-cat"><i></i></div>
+      </div>
+      <div class="home-game-logo" aria-hidden="true"><span class="logo-eye"></span><strong>Eye<span>Con</span></strong><small>Make every screen shine</small></div>
+      <div class="desk-surface" aria-hidden="true"></div>
+      <div class="desk-posters" id="desk-posters" aria-hidden="true"></div>
+      <div class="desk-decor" id="desk-decor" aria-hidden="true"></div>
+      <!-- Desk decoration only. -->
+      <div class="sticky-note" id="sticky-note-settings" aria-hidden="true">
+        <span class="pin"></span>
+        road to<br/>radiant
+        <div class="note-arrow">↑</div>
+      </div>
+      <div class="plant" aria-hidden="true"><div class="pot"></div><div class="leaf l1"></div><div class="leaf l2"></div><div class="leaf l3"></div></div>
+
+      <div class="tower" aria-hidden="true">
+        <div class="tower-light"></div>
+        <div class="tower-slot"></div>
+        <div class="tower-slot small"></div>
+        <div class="tower-buttons"><span class="dot red"></span><span class="dot green"></span></div>
+        <div class="tower-disc"></div>
+      </div>
+
+      <!-- The monitor IS the entry point now — it shows a live miniature of
+           the real desktop (icons, badge, watermark, taskbar). Clicking the
+           background enters the game on the desktop; clicking one of its
+           icons pops a floating app window up over the monitor instead of
+           navigating away (see openMonitorAppPopup in app.js). -->
+      <div class="monitor">
+        <div class="monitor-screen">
+          <div class="mini-desktop" id="mini-desktop" role="button" tabindex="0" aria-label="Open EyeCon">
+            <div class="mini-watermark"><span class="eyecon-logo small"><span class="eye"><span class="pupil"></span></span><span class="eye"><span class="pupil"></span></span></span>EyeCon OS</div>
+            <div class="mini-icons">
+              <div class="mini-desktop-icon" data-app="mail">
+                <div class="mini-icon-glyph" id="mini-icon-mail">📬<span class="mini-badge hidden" id="mini-badge-mail">0</span></div>
+                <div class="mini-icon-label">Mail</div>
+              </div>
+              <div class="mini-desktop-icon" data-app="stats">
+                <div class="mini-icon-glyph" id="mini-icon-stats">📊</div>
+                <div class="mini-icon-label">Stats</div>
+              </div>
+              <div class="mini-desktop-icon" data-app="shop">
+                <div class="mini-icon-glyph" id="mini-icon-shop">🛍️</div>
+                <div class="mini-icon-label">Shop</div>
+              </div>
+              <div class="mini-desktop-icon" data-app="settings">
+                <div class="mini-icon-glyph" id="mini-icon-settings">⚙️</div>
+                <div class="mini-icon-label">Settings</div>
+              </div>
+            </div>
+            <div class="mini-hint">Welcome back, Junior Designer.</div>
+            <div class="mini-taskbar">
+              <span class="mini-taskbar-icon">👤</span>
+              <span class="mini-taskbar-icon">🏠</span>
+              <span class="mini-taskbar-icon">🛍️</span>
+              <span class="mini-taskbar-spacer"></span>
+              <span class="mini-taskbar-clock" id="mini-taskbar-clock">8:00 AM</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Floating "app window" — pops up above/over the monitor when a mini
+           icon is clicked, showing the real, live app content (reparented in
+           from its normal screen and back out again on close). -->
+      <button type="button" class="note-btn note-settings" id="note-settings"><span>settings</span></button>
+      <a class="note-btn note-website" href="./"><span>back to website</span></a>
+
+      <div class="monitor-app-popup hidden" id="monitor-app-popup" role="dialog" aria-modal="true" aria-labelledby="monitor-app-popup-title">
+        <div class="monitor-app-popup-titlebar">
+          <span class="monitor-app-popup-icon" id="monitor-app-popup-icon" aria-hidden="true">📬</span>
+          <span class="monitor-app-popup-title" id="monitor-app-popup-title">Eye Mail</span>
+          <button class="monitor-app-popup-close" id="monitor-app-popup-close" aria-label="Close">✕</button>
+        </div>
+        <div class="monitor-app-popup-body" id="monitor-app-popup-body"></div>
+      </div>
+
+      <div class="keyboard" aria-hidden="true">
+        <div class="keys-row"></div><div class="keys-row"></div><div class="keys-row"></div>
+      </div>
+      <div class="mouse" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <!-- ============ DESKTOP ============ -->
+  <section id="screen-desktop" class="screen" aria-label="Desktop">
+    <div class="desktop-wallpaper" id="desktop-wallpaper">
+      <div class="sky-clouds" aria-hidden="true">
+        <span class="cloud c1"></span>
+        <span class="cloud c2"></span>
+        <span class="cloud c3"></span>
+        <span class="cloud c4"></span>
+      </div>
+      <div class="sky-hills" aria-hidden="true">
+        <div class="hill hill-back"></div>
+        <div class="hill hill-front"></div>
+      </div>
+      <button class="desktop-watermark" id="desktop-watermark-btn" title="Back to title screen" aria-label="Back to title screen">
+        <div class="eyecon-logo small"><div class="eye"><div class="pupil"></div></div><div class="eye"><div class="pupil"></div></div></div>
+        <span>EyeCon OS</span>
+      </button>
+      <div class="desktop-status-chip" aria-hidden="true">
+        <span id="desktop-currency"><span class="money"><span class="money-icon" aria-hidden="true">¢</span>0</span></span>
+        <span id="desktop-clock">8:00 AM</span>
+      </div>
+      <div class="workstation" id="workstation">
+      <div class="desktop-desk-props" aria-hidden="true">
+        <div class="hub-tower"><i></i><i></i><b></b></div>
+        <div class="hub-plant"><i></i><i></i><i></i><b></b></div>
+        <div class="hub-keyboard"><i></i><i></i><i></i></div>
+        <div class="hub-mouse"></div>
+      </div>
+      <div class="desktop-icons">
+        <button class="desktop-icon" id="icon-mail" aria-label="Open Mail app">
+          <span class="desktop-icon-glyph" id="glyph-mail">📬</span>
+          <span class="desktop-icon-label">Mail</span>
+          <span class="badge-count desktop-icon-badge hidden" id="desktop-inbox-badge">0</span>
+        </button>
+        <button class="desktop-icon" id="icon-maker" aria-label="Open Level Maker app">
+          <span class="desktop-icon-glyph" id="glyph-maker" aria-hidden="true"></span>
+          <span class="desktop-icon-label">Level Maker</span>
+        </button>
+        <button class="desktop-icon" id="icon-browser" aria-label="Open Browser app">
+          <span class="desktop-icon-glyph" id="glyph-browser" aria-hidden="true"></span>
+          <span class="desktop-icon-label">Browser</span>
+        </button>
+        <button class="desktop-icon" id="icon-guide" aria-label="Open the UI Survival Guide">
+          <span class="desktop-icon-glyph" id="glyph-guide" aria-hidden="true"></span>
+          <span class="desktop-icon-label">Guidebook</span>
+        </button>
+        <button class="desktop-icon" id="icon-stats" aria-label="Open Stats app">
+          <span class="desktop-icon-glyph" id="glyph-stats">📊</span>
+          <span class="desktop-icon-label">Stats</span>
+        </button>
+        <button class="desktop-icon" id="icon-shop" aria-label="Open Shop app">
+          <span class="desktop-icon-glyph" id="glyph-shop">🛍️</span>
+          <span class="desktop-icon-label">Shop</span>
+        </button>
+        <button class="desktop-icon" id="icon-settings" aria-label="Open Settings app">
+          <span class="desktop-icon-glyph" id="glyph-settings">⚙️</span>
+          <span class="desktop-icon-label">Settings</span>
+        </button>
+        <button class="desktop-icon" id="icon-profile" aria-label="Open Profile app">
+          <span class="desktop-icon-glyph" id="glyph-profile" aria-hidden="true"></span>
+          <span class="desktop-icon-label">Profile</span>
+        </button>
+      </div>
+      <div class="desktop-decor" id="desktop-decor" aria-hidden="true"></div>
+      <div class="desktop-hint">Welcome back, Junior Designer. Open <b>Mail</b> to see your assignments.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ MAIL APP ============ -->
+  <section id="screen-shell" class="screen" aria-label="Eye Mail">
+    <header class="mail-header">
+      <button class="app-back-btn" id="mail-back-btn" aria-label="Close Eye Mail" title="Close Eye Mail">←</button>
+      <div class="mail-logo mail-logo-stack">
+        <img src="assets/sprites/piko.png" alt="" />
+        <span>EyeMail</span>
+      </div>
+      <!-- Career progress (replaces the old search bar): jobs done out of 7, current tier → next tier. -->
+      <div class="mail-search mail-progress" id="mail-progress">
+        <b id="mail-progress-from">Junior</b>
+        <div class="mail-progress-track" role="progressbar" aria-label="Jobs completed" aria-valuemin="0" aria-valuemax="7" aria-valuenow="0"><i id="mail-progress-fill"></i></div>
+        <b id="mail-progress-to">Intermediate</b>
+      </div>
+      <div class="mail-header-right">
+        <div class="xp-chip" id="xp-chip" title="Level & XP">Lv. <span id="hdr-level">1</span></div>
+      </div>
+    </header>
+
+    <div class="mail-body">
+      <nav class="mail-sidebar" aria-label="Mail folders">
+        <button class="side-btn active" data-folder="inbox">
+          <span class="side-icon side-icon-inbox"><span class="badge-count hidden" id="inbox-count">0</span></span><span class="folder-label">Inbox</span>
+        </button>
+        <button class="side-btn" data-folder="completed">
+          <span class="side-icon side-icon-completed"></span><span class="folder-label">Completed</span>
+        </button>
+      </nav>
+
+      <div class="mail-panel">
+        <div id="mail-list" class="mail-list" role="list"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ STATS APP ============ -->
+  <section id="screen-stats" class="screen" aria-label="Stats">
+    <header class="mail-header">
+      <button class="app-back-btn" id="stats-back-btn" aria-label="Back to desktop">←</button>
+      <div class="mail-logo"><span>📊 Studio Stats</span></div>
+    </header>
+    <div class="app-content-wrap">
+      <div id="stats-panel" class="content-panel"></div>
+    </div>
+  </section>
+
+  <!-- ============ SETTINGS APP ============ -->
+  <section id="screen-settings" class="screen" aria-label="Settings">
+    <header class="mail-header">
+      <button class="app-back-btn" id="settings-back-btn" aria-label="Back to desktop">←</button>
+      <div class="mail-logo"><span>⚙️ Settings</span></div>
+    </header>
+    <div class="app-content-wrap">
+      <div id="settings-panel" class="content-panel"></div>
+    </div>
+  </section>
+
+  <!-- ============ SHOP APP ============ -->
+  <section id="screen-shop" class="screen" aria-label="Shop">
+    <header class="mail-header">
+      <button class="app-back-btn" id="shop-back-btn" aria-label="Back to desktop">←</button>
+      <div class="mail-logo"><span>🛍️ Shop</span></div>
+      <div class="mail-header-right"><div class="currency-chip" id="shop-currency-chip" title="Coins"><span class="money"><span class="money-icon" aria-hidden="true">¢</span>0</span></div></div>
+    </header>
+    <div class="app-content-wrap">
+      <div id="shop-panel" class="content-panel"></div>
+    </div>
+  </section>
+
+  <!-- ============ BROWSER ============ -->
+  <section id="screen-browser" class="screen" aria-label="Browser">
+    <header class="browser-chrome">
+      <button class="app-back-btn" id="browser-back-btn" aria-label="Back to desktop">←</button>
+      <button class="browser-home-btn" id="browser-home-btn" aria-label="Browser home page">⌂</button>
+      <div class="browser-address" id="browser-address" aria-live="polite"></div>
+      <button class="browser-close-btn" id="browser-close-btn" aria-label="Close Browser" title="Close Browser">✕</button>
+    </header>
+    <nav class="browser-tabs" id="browser-tabs" aria-label="Site pages"></nav>
+    <div class="browser-view" id="browser-view"></div>
+  </section>
+
+  <!-- ============ EDITOR SCREEN ============ -->
+  <section id="screen-editor" class="screen" aria-label="Design Editor">
+    <div class="typescale-popover" id="typescale-panel" hidden></div>
+    <div class="typescale-popover grid-settings-popover" id="grid-settings-panel" hidden>
+      <h4>Grid Settings</h4>
+      <div class="field-group">
+        <label>Grid Opacity (<span id="grid-opacity-readout">35</span>%)</label>
+        <input type="range" id="grid-opacity-slider" min="0" max="1" step="0.05" value="0.35"/>
+      </div>
+      <div class="field-hint">Canvas elements align to the 8px grid.</div>
+    </div>
+
+    <!-- Secondary tools live here permanently on mobile/short-landscape (see
+         editor.js applyToolbarLayout) — an on-demand bottom sheet so the
+         canvas keeps the screen instead of a toolbar row eating it. -->
+    <div class="mobile-tools-overlay hidden" id="mobile-tools-overlay">
+      <div class="mobile-tools-sheet" id="mobile-tools-sheet">
+        <div class="mobile-tools-sheet-handle" aria-hidden="true"></div>
+        <div class="mobile-tools-sheet-title">Editor Tools</div>
+        <div class="mobile-tools-sheet-grid" id="mobile-tools-sheet-grid"></div>
+      </div>
+    </div>
+
+    <div class="editor-main">
+    <img class="editor-brand" src="assets/sprites/logo-eyecon.png" alt="EyeCon">
+    <h2 class="editor-heading">Editing</h2>
+    <div class="editor-piko-say" id="editor-piko-say" role="status" aria-live="polite" hidden></div>
+    <button type="button" class="editor-piko" id="editor-piko" title="Ask Piko for a hint" aria-label="Ask Piko for a hint"><img src="assets/sprites/piko.png" alt=""></button>
+    <div class="editor-topbar">
+      <!-- Left zone: identity + history -->
+      <div class="editor-topbar-zone zone-identity">
+        <div class="edit-mode-chip">📌 <span class="btn-label">Edit Mode</span></div>
+      </div>
+
+      <!-- Canvas toolbar: grid | undo redo | zoom | before/after + hint -->
+      <div class="editor-tools-center tool-pill">
+        <button class="tool-btn toggle-btn" id="tool-grid" title="Toggle grid visibility" aria-label="Toggle grid"><svg class="game-tool-icon" aria-hidden="true"><use href="#ico-grid"/></svg></button>
+        <button class="tool-btn" id="tool-grid-settings" title="Adjust grid size & opacity" aria-label="Grid settings"><svg class="game-tool-icon" aria-hidden="true"><use href="#ico-grid-settings"/></svg></button>
+        <button class="tool-btn toggle-btn hidden" id="tool-targets" title="Show hidden grading boxes" aria-label="Show hidden grading boxes" aria-pressed="false"><svg class="game-tool-icon" aria-hidden="true"><use href="#ico-grid-settings"/></svg><span class="btn-label">Targets</span></button>
+        <button class="tool-btn toggle-btn hidden" id="tool-guides" title="Toggle alignment guides" aria-label="Toggle alignment guides"><svg class="game-tool-icon" aria-hidden="true"><use href="#ico-magnet"/></svg></button>
+        <button class="tool-btn toggle-btn" id="tool-inspector" title="Toggle the Inspector — flags issues right on the canvas" aria-label="Toggle design inspector"><svg class="game-tool-icon" aria-hidden="true"><use href="#ico-spark"/></svg></button>
+        <button class="tool-btn toggle-btn hidden" id="tool-measure" title="Rulers and spacing" aria-label="Rulers and spacing" aria-pressed="false"><svg class="game-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2" fill="#b6e1da" stroke="#528f91"/><path d="M6 6v6m4-6v4m4-4v6m4-6v4" stroke="#528f91" stroke-width="2"/></svg></button>
+        <button class="tool-btn hidden" id="tool-show-clickable" title="Briefly highlight every clickable element" aria-label="Show clickable elements"><svg class="game-tool-icon" aria-hidden="true"><use href="#ico-eye"/></svg></button>
+        <button class="tool-btn hidden" id="tool-typescale" title="Typography scale guide" aria-label="Typography scale guide"><svg class="game-tool-icon" aria-hidden="true"><use href="#ico-triangle"/></svg></button>
+        <span class="tool-pill-divider" aria-hidden="true"></span>
+        <div class="editor-tools-left">
+          <button class="tool-btn" id="tool-undo" title="Undo (Ctrl+Z)" aria-label="Undo"><svg class="game-tool-icon" aria-hidden="true"><use href="#ico-undo"/></svg><span class="btn-label">Undo</span></button>
+          <button class="tool-btn" id="tool-redo" title="Redo (Ctrl+Y)" aria-label="Redo"><svg class="game-tool-icon" aria-hidden="true"><use href="#ico-redo"/></svg><span class="btn-label">Redo</span></button>
+        </div>
+        <span class="tool-pill-divider" aria-hidden="true"></span>
+        <div class="editor-zoom-controls" aria-label="Canvas zoom controls">
+          <button type="button" id="editor-zoom-out" aria-label="Zoom out" title="Zoom out">−</button>
+          <output id="editor-zoom-label" aria-live="polite">100%</output>
+          <button type="button" id="editor-zoom-in" aria-label="Zoom in" title="Zoom in">+</button>
+        </div>
+        <span class="tool-pill-divider" aria-hidden="true"></span>
+        <button class="tool-btn" id="tool-preview" title="Press and hold to see the original" aria-label="Hold to compare with the original"><svg class="game-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" fill="#b6e1da" stroke="#2f6f73" stroke-width="2"/><path d="M12 3v18" stroke="#2f6f73" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="#fff" stroke="#2f6f73" stroke-width="2"/><path d="M10.5 12h3" stroke="#2f6f73" stroke-width="1.4" stroke-linecap="round"/></svg></button>
+        <button class="tool-btn tool-hint-btn" id="tool-hint" title="Get a hint" aria-label="Get a hint"><svg class="game-tool-icon" aria-hidden="true"><use href="#ico-bulb"/></svg></button>
+        <button class="tool-btn" id="tool-controls" popovertarget="controls-pop" title="Quick controls" aria-label="Quick controls"><span class="tool-q" aria-hidden="true">?</span></button>
+      </div>
+    </div>
+    <button class="tool-btn btn-save editor-save-corner" id="tool-save" title="Submit for handoff" aria-label="Submit for handoff"><svg class="game-tool-icon" aria-hidden="true"><use href="#ico-save"/></svg><span class="editor-save-label">Submit</span></button>
+
+
+        <div class="editor-hint-pill" id="editor-hint-banner">
+          <span id="editor-hint-text">Click on any element to edit.</span>
+          <button class="hint-pill-dismiss" id="hint-pill-dismiss" title="Dismiss" aria-label="Dismiss hint">✕</button>
+        </div>
+
+      <div class="editor-canvas-wrap" id="editor-canvas-wrap">
+        <div class="editor-canvas" id="editor-canvas"></div>
+      </div>
+      <div class="editor-mode-note editor-mode-corner" aria-hidden="true"><span class="editor-mode-tab">📌 Edit mode</span><p>Click on any element to edit.</p></div>
+      <div class="editor-side-rail">
+      <div class="editor-rail-card">
+      <aside class="editor-mail-brief" id="editor-mail-brief" aria-label="Client brief">
+        <div class="editor-mail-brief-head"><div class="avatar-circle" id="editor-mail-avatar" aria-hidden="true"></div><div><small id="editor-mail-stage">Client brief</small><h3 id="editor-mail-sender"></h3></div></div>
+      </aside>
+      </div>
+      <ul class="editor-mail-points editor-goal-cards" id="editor-mail-points"></ul>
+      </div>
+      <div class="editor-side-rail editor-right-rail">
+      <aside class="element-settings" id="element-settings">
+        <div class="element-settings-head">
+          <div class="selection-heading"><h3 id="element-settings-title">Design tools</h3><small id="selection-dimensions">Select something to make it shine</small></div>
+          <div class="element-settings-head-actions">
+            <button class="icon-btn hidden" id="f-reset-icon" title="Reset this element" aria-label="Reset this element">↺ Reset</button>
+          </div>
+        </div>
+        <div id="settings-fields"><p class="settings-placeholder">Select an element on the canvas to edit its properties.</p></div>
+      </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ LEVEL MAKER ============ -->
+  <section id="screen-maker" class="screen" aria-label="Level Maker">
+    <header class="maker-header">
+      <button class="app-back-btn" id="maker-back-btn" aria-label="Close Level Maker">←</button>
+      <h1>Level Maker</h1>
+      <input id="maker-title" aria-label="Project name" value="My design" maxlength="80" />
+      <select id="maker-preset" aria-label="Canvas preset">
+        <option value="website">Website · 960 × 640</option>
+        <option value="poster">Poster · 512 × 720</option>
+        <option value="slide">Presentation · 1280 × 720</option>
+        <option value="square">Square post · 1080 × 1080</option>
+        <option value="story">Story · 1080 × 1920</option>
+        <option value="mobile">Mobile screen · 384 × 832</option>
+        <option value="banner">Banner · 1200 × 400</option>
+        <option value="custom">Custom size</option>
+      </select>
+      <div class="maker-custom-size" id="maker-custom-size" hidden>
+        <label>Width <input id="maker-width" type="number" min="64" max="4096" step="8" value="960" /></label>
+        <span>×</span>
+        <label>Height <input id="maker-height" type="number" min="64" max="4096" step="8" value="640" /></label>
+      </div>
+      <div class="maker-game-level">
+        <select id="maker-game-level" aria-label="Edit a game level"><option value="">Edit a game level…</option></select>
+        <button class="btn" id="maker-save-level" type="button" hidden>Save to game</button>
+        <button class="btn" id="maker-reset-level" type="button" hidden>Reset level</button>
+      </div>
+      <div class="maker-header-actions">
+        <div class="maker-export" id="maker-export">
+          <button class="btn" id="maker-export-toggle" type="button" aria-expanded="false" aria-controls="maker-export-options">Export ▾</button>
+          <div class="maker-export-options" id="maker-export-options" hidden>
+            <button type="button" data-maker-export="json">Level JSON</button>
+            <button type="button" data-maker-export="html">HTML website</button>
+            <button type="button" data-maker-export="png">PNG image</button>
+          </div>
+        </div>
+        <label class="maker-import">Import level<input id="maker-import-json" type="file" accept="application/json,.json" hidden /></label>
+        <button class="btn btn-accept" id="maker-submit" type="button">Submit for review</button>
+      </div>
+    </header>
+    <div class="maker-workspace">
+      <aside class="maker-palette" aria-label="Add elements">
+        <h2>Add elements</h2>
+        <button data-maker-add="text">Text</button>
+        <button data-maker-add="button">Button</button>
+        <label class="maker-shape-picker">Shape <select id="maker-shape" aria-label="Shape type"><option value="square">Square</option><option value="circle">Circle</option><option value="triangle">Triangle</option></select></label>
+        <button data-maker-add="shape">Add shape</button>
+        <button data-maker-add="image">Upload image</button>
+        <input id="maker-image-upload" type="file" accept="image/*" hidden />
+        <button id="maker-add-target">Add target for selected element</button>
+        <button id="maker-peek-targets" class="maker-peek" aria-label="Hold to view targets only" aria-pressed="false" title="Hold to view targets only">👁 View targets</button>
+        <div class="maker-list-head">Layers</div>
+        <div id="maker-layers" class="maker-layers"></div>
+        <div class="maker-list-head">Targets</div>
+        <div id="maker-targets-list" class="maker-layers"></div>
+      </aside>
+      <div class="maker-stage" id="maker-stage">
+        <div class="maker-stage-toolbar" aria-label="Canvas controls">
+          <button id="maker-grid" type="button" aria-label="Show grid" aria-pressed="true" title="Show grid"><svg class="game-tool-icon" aria-hidden="true"><use href="#ico-grid"/></svg></button>
+          <button id="maker-grid-settings" type="button" aria-label="Grid settings" aria-expanded="false" aria-controls="maker-grid-panel" title="Grid size &amp; opacity"><svg class="game-tool-icon" aria-hidden="true"><use href="#ico-grid-settings"/></svg></button>
+          <div class="maker-grid-panel" id="maker-grid-panel" hidden>
+            <label>Grid size <output id="maker-grid-size-out">8</output>px<input type="range" id="maker-grid-size" min="4" max="64" step="4" value="8" /></label>
+            <label>Opacity <output id="maker-grid-opacity-out">35</output>%<input type="range" id="maker-grid-opacity" min="5" max="100" step="5" value="35" /></label>
+          </div>
+          <span class="maker-toolbar-divider" aria-hidden="true"></span>
+          <button id="maker-undo" type="button" aria-label="Undo" title="Undo (Ctrl+Z)">↶</button>
+          <button id="maker-redo" type="button" aria-label="Redo" title="Redo (Ctrl+Y)">↷</button>
+          <span class="maker-toolbar-divider" aria-hidden="true"></span>
+          <button id="maker-zoom-out" type="button" aria-label="Zoom out" title="Zoom out">−</button>
+          <output id="maker-zoom-label" aria-live="polite">100%</output>
+          <button id="maker-zoom-in" type="button" aria-label="Zoom in" title="Zoom in">+</button>
+        </div>
+        <div id="maker-canvas" class="maker-canvas" aria-label="Design canvas"></div>
+        <div class="maker-stage-hint">Scroll to zoom · Drag to move · Edge handles resize · Corner handles scale · Shift for free resize</div>
+      </div>
+      <aside class="maker-properties" aria-label="Element properties">
+        <div class="maker-properties-head"><h2>Properties</h2></div>
+        <div id="maker-properties-fields">Select an element to edit it.</div>
+      </aside>
+    </div>
+  </section>
+
+  </div><!-- /screen-area -->
+
+  <div id="desktop-settings-window" class="desktop-app-window" role="dialog" aria-modal="false" aria-label="Settings" hidden>
+    <header class="desktop-app-window-titlebar">
+      <img src="assets/icons/settings-icon.svg" alt="" />
+      <strong>Settings</strong>
+      <button id="desktop-settings-close" type="button" aria-label="Close Settings">×</button>
+    </header>
+    <div id="desktop-settings-window-body" class="desktop-app-window-body"></div>
+  </div>
+
+  <!-- Brief loading transition between "Accept" on a mail job and the
+       editor actually opening — see showLoadingTransition in app.js. -->
+  <div class="app-loading-screen hidden" id="app-loading-screen" aria-hidden="true">
+    <img class="loading-eyes" src="assets/landing/loading-eyes.webp" alt="" />
+    <div class="loading-label">Opening your workspace…</div>
+  </div>
+
+  <footer class="taskbar desktop-hidden" id="global-taskbar">
+    <button class="taskbar-btn taskbar-btn-primary" id="taskbar-home" title="Desktop" aria-label="Go to desktop"><svg class="game-taskbar-icon" aria-hidden="true"><use href="#ico-home"/></svg><span class="taskbar-btn-label">Home</span></button>
+    <button class="taskbar-btn" id="taskbar-profile" title="Profile" aria-label="Open profile" aria-expanded="false"><svg class="game-taskbar-icon" aria-hidden="true"><use href="#ico-person"/></svg></button>
+    <button class="taskbar-btn" id="taskbar-settings" title="Settings (,)" aria-label="Open settings" aria-expanded="false"><svg class="game-taskbar-icon" aria-hidden="true"><use href="#ico-settings"/></svg></button>
+    <div id="taskbar-open-apps" class="taskbar-open-apps" aria-label="Open apps"></div>
+    <div class="taskbar-spacer"></div>
+    <div class="taskbar-coins" id="taskbar-currency" aria-label="Your coins"></div>
+    <div class="taskbar-clock" id="taskbar-clock">8:00 AM</div>
+    <button class="taskbar-btn" id="taskbar-fullscreen" title="Enter fullscreen" aria-label="Toggle fullscreen">⛶</button>
+  </footer>
+
+  <aside class="taskbar-quick-popup hidden" id="taskbar-stats-popup" role="dialog" aria-modal="false" aria-labelledby="taskbar-stats-popup-title">
+    <header class="taskbar-quick-popup-head">
+      <img id="taskbar-stats-popup-icon" src="assets/icons/profile.svg" alt="" />
+      <strong id="taskbar-stats-popup-title">Profile</strong>
+      <button id="taskbar-stats-popup-close" aria-label="Close profile summary">✕</button>
+    </header>
+    <div class="taskbar-quick-popup-body" id="taskbar-stats-popup-body"></div>
+  </aside>
+
+
+  <!-- ============ MAIL DETAIL MODAL ============ -->
+  <div id="modal-mail-detail" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="mail-detail-title">
+    <div class="modal-card mail-detail-card">
+      <button class="mail-detail-close" id="btn-close-mail" aria-label="Close email"></button>
+      <div class="mail-detail-head">
+        <div class="mail-detail-level-tag" id="mail-detail-level-tag"></div>
+        <div class="mail-detail-from">
+          <div class="avatar-circle" id="mail-detail-avatar"><img src="assets/icons/profile.svg" alt="" /></div>
+          <div class="mail-detail-sender">
+            <h2 id="mail-detail-title">Client</h2>
+            <dl class="mail-detail-meta" id="mail-detail-meta"></dl>
+          </div>
+        </div>
+      </div>
+      <div class="mail-detail-body" id="mail-detail-body"></div>
+      <div class="mail-detail-attachment" id="mail-detail-attachment"></div>
+      <div class="mail-detail-actions">
+        <p class="mail-detail-reward" id="mail-detail-reward"></p>
+        <button class="btn btn-accept" id="btn-accept-job">Accept</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ ATTACHMENT PREVIEW MODAL ============ -->
+  <div id="modal-preview" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-label="Attachment preview">
+    <div class="preview-frame">
+      <button class="preview-close" id="btn-close-preview" aria-label="Close preview">✕</button>
+      <div id="preview-stage-mount"></div>
+    </div>
+  </div>
+
+  <!-- Quick controls run-down (editor "?" button) -->
+  <div id="controls-pop" popover class="controls-pop" role="dialog" aria-labelledby="controls-title">
+    <h2 id="controls-title">Quick controls</h2>
+    <ul class="qc-list" data-only="pc">
+      <li><span class="qc-keys"><svg class="qc-ico" viewBox="0 0 24 34" aria-hidden="true"><path d="M12 2.5H8A6 6 0 0 0 2 8.5v4h10z" fill="#7c3aed"/><path d="M12 2.5h4a6 6 0 0 1 6 6v4H12z" fill="#fff"/><rect x="2" y="2.5" width="20" height="29" rx="9.5" fill="none" stroke="#4d0d74" stroke-width="2.4"/><path d="M2 12.5h20M12 2.5v10" stroke="#4d0d74" stroke-width="2"/><rect x="9.6" y="4.5" width="4.8" height="7" rx="2.4" fill="#fff" stroke="#4d0d74" stroke-width="1.8"/></svg></span><span><b>Left click</b><small>Select an element</small></span></li>
+      <li><span class="qc-keys"><svg class="qc-ico" viewBox="0 0 24 34" aria-hidden="true"><path d="M12 2.5H8A6 6 0 0 0 2 8.5v4h10z" fill="#7c3aed"/><path d="M12 2.5h4a6 6 0 0 1 6 6v4H12z" fill="#fff"/><rect x="2" y="2.5" width="20" height="29" rx="9.5" fill="none" stroke="#4d0d74" stroke-width="2.4"/><path d="M2 12.5h20M12 2.5v10" stroke="#4d0d74" stroke-width="2"/><rect x="9.6" y="4.5" width="4.8" height="7" rx="2.4" fill="#fff" stroke="#4d0d74" stroke-width="1.8"/></svg></span><span><b>Left click + drag</b><small>Move it (snaps to the 8px grid)</small></span></li>
+      <li><span class="qc-keys"><kbd>Shift</kbd> + <svg class="qc-ico" viewBox="0 0 24 34" aria-hidden="true"><path d="M12 2.5H8A6 6 0 0 0 2 8.5v4h10z" fill="#7c3aed"/><path d="M12 2.5h4a6 6 0 0 1 6 6v4H12z" fill="#fff"/><rect x="2" y="2.5" width="20" height="29" rx="9.5" fill="none" stroke="#4d0d74" stroke-width="2.4"/><path d="M2 12.5h20M12 2.5v10" stroke="#4d0d74" stroke-width="2"/><rect x="9.6" y="4.5" width="4.8" height="7" rx="2.4" fill="#fff" stroke="#4d0d74" stroke-width="1.8"/></svg></span><span><b>Shift + click</b><small>Add a grouped element to edit them together</small></span></li>
+      <li><span class="qc-keys"><kbd>▲</kbd><kbd>▼</kbd><kbd>◀</kbd><kbd>▶</kbd></span><span><b>Arrow keys</b><small>Nudge 8px (<kbd>Shift</kbd> for 32px) · on color tasks: lighter / darker</small></span></li>
+      <li><span class="qc-keys"><svg class="qc-ico" viewBox="0 0 24 34" aria-hidden="true"><path d="M12 2.5H8A6 6 0 0 0 2 8.5v4h10z" fill="#fff"/><path d="M12 2.5h4a6 6 0 0 1 6 6v4H12z" fill="#fff"/><rect x="2" y="2.5" width="20" height="29" rx="9.5" fill="none" stroke="#4d0d74" stroke-width="2.4"/><path d="M2 12.5h20M12 2.5v10" stroke="#4d0d74" stroke-width="2"/><rect x="9.6" y="4.5" width="4.8" height="7" rx="2.4" fill="#7c3aed" stroke="#4d0d74" stroke-width="1.8"/></svg></span><span><b>Mouse wheel</b><small>Zoom in and out</small></span></li>
+      <li><span class="qc-keys"><svg class="qc-ico" viewBox="0 0 24 34" aria-hidden="true"><path d="M12 2.5H8A6 6 0 0 0 2 8.5v4h10z" fill="#fff"/><path d="M12 2.5h4a6 6 0 0 1 6 6v4H12z" fill="#7c3aed"/><rect x="2" y="2.5" width="20" height="29" rx="9.5" fill="none" stroke="#4d0d74" stroke-width="2.4"/><path d="M2 12.5h20M12 2.5v10" stroke="#4d0d74" stroke-width="2"/><rect x="9.6" y="4.5" width="4.8" height="7" rx="2.4" fill="#7c3aed" stroke="#4d0d74" stroke-width="1.8"/></svg></span><span><b>Hold middle or right + drag</b><small>Pan around the canvas</small></span></li>
+      <li><span class="qc-keys"><kbd>Ctrl</kbd> + <kbd>Z</kbd> / <kbd>Y</kbd></span><span><b>Undo / Redo</b><small>Undo or redo a change</small></span></li>
+    </ul>
+    <ul class="qc-list" data-only="mac">
+      <li><span class="qc-keys"><svg class="qc-ico" viewBox="0 0 40 30" aria-hidden="true"><rect x="2" y="2" width="36" height="26" rx="5" fill="#fff" stroke="#4d0d74" stroke-width="2.4"/><circle cx="20" cy="15" r="3.6" fill="#7c3aed"/></svg></span><span><b>Click</b><small>Select an element</small></span></li>
+      <li><span class="qc-keys"><svg class="qc-ico" viewBox="0 0 40 30" aria-hidden="true"><rect x="2" y="2" width="36" height="26" rx="5" fill="#fff" stroke="#4d0d74" stroke-width="2.4"/><circle cx="20" cy="15" r="3.6" fill="#7c3aed"/></svg></span><span><b>Click + drag</b><small>Move it (snaps to the 8px grid)</small></span></li>
+      <li><span class="qc-keys"><kbd>⇧</kbd> + <svg class="qc-ico" viewBox="0 0 40 30" aria-hidden="true"><rect x="2" y="2" width="36" height="26" rx="5" fill="#fff" stroke="#4d0d74" stroke-width="2.4"/><circle cx="20" cy="15" r="3.6" fill="#7c3aed"/></svg></span><span><b>⇧ Shift + click</b><small>Add a grouped element to edit them together</small></span></li>
+      <li><span class="qc-keys"><kbd>▲</kbd><kbd>▼</kbd><kbd>◀</kbd><kbd>▶</kbd></span><span><b>Arrow keys</b><small>Nudge 8px (<kbd>⇧</kbd> for 32px) · on color tasks: lighter / darker</small></span></li>
+      <li><span class="qc-keys"><svg class="qc-ico" viewBox="0 0 40 30" aria-hidden="true"><rect x="2" y="2" width="36" height="26" rx="5" fill="#fff" stroke="#4d0d74" stroke-width="2.4"/><circle cx="16" cy="15" r="3.4" fill="#7c3aed"/><circle cx="24" cy="15" r="3.4" fill="#7c3aed"/></svg></span><span><b>Two-finger scroll</b><small>Move around the canvas (a mouse wheel works too)</small></span></li>
+      <li><span class="qc-keys"><svg class="qc-ico" viewBox="0 0 40 30" aria-hidden="true"><rect x="2" y="2" width="36" height="26" rx="5" fill="#fff" stroke="#4d0d74" stroke-width="2.4"/><circle cx="16" cy="15" r="3.4" fill="#7c3aed"/><circle cx="24" cy="15" r="3.4" fill="#7c3aed"/></svg></span><span><b>Pinch, or ⌘ + scroll</b><small>Zoom in and out</small></span></li>
+      <li><span class="qc-keys"><kbd>⌘</kbd> <kbd>Z</kbd> / <kbd>⇧</kbd><kbd>⌘</kbd><kbd>Z</kbd></span><span><b>Undo / Redo</b><small>Undo or redo a change</small></span></li>
+    </ul>
+    <ul class="qc-list" data-only="touch">
+      <li><span class="qc-keys"><img class="qc-ico" src="assets/sprites/cursor-point.png" alt="" aria-hidden="true" style="image-rendering:pixelated"></span><span><b>Tap</b><small>Select an element</small></span></li>
+      <li><span class="qc-keys"><img class="qc-ico" src="assets/sprites/cursor-point.png" alt="" aria-hidden="true" style="image-rendering:pixelated"></span><span><b>Drag</b><small>Move it (snaps to the 8px grid)</small></span></li>
+      <li><span class="qc-keys"><kbd>&lt;</kbd><kbd>&gt;</kbd></span><span><b>Arrows in Design tools</b><small>Nudge 8px, or change a size or value</small></span></li>
+      <li><span class="qc-keys"><img class="qc-ico" src="assets/sprites/cursor-point.png" alt="" aria-hidden="true" style="image-rendering:pixelated"></span><span><b>Drag an empty spot</b><small>Move around the canvas</small></span></li>
+      <li><span class="qc-keys"><img class="qc-ico" src="assets/sprites/cursor-point.png" alt="" aria-hidden="true" style="image-rendering:pixelated"><img class="qc-ico" src="assets/sprites/cursor-point.png" alt="" aria-hidden="true" style="image-rendering:pixelated"></span><span><b>Pinch</b><small>Zoom in and out</small></span></li>
+      <li><span class="qc-keys"><kbd>↶</kbd><kbd>↷</kbd></span><span><b>Undo / Redo buttons</b><small>On the toolbar above the canvas</small></span></li>
+    </ul>
+    <button type="button" class="btn btn-accept" popovertarget="controls-pop" popovertargetaction="hide">Got it</button>
+  </div>
+
+  <!-- SAVE/SUBMIT CONFIRM -->
+  <div id="modal-confirm-submit" class="modal-overlay hidden" role="alertdialog" aria-modal="true" aria-label="Submit for handoff">
+    <div class="confirm-card">
+      <p>Submit for handoff?</p>
+      <div class="confirm-actions">
+        <button class="btn btn-no" id="btn-confirm-no">No</button>
+        <button class="btn btn-yes" id="btn-confirm-yes">Yes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ COMPOSE REPLY SCREEN ============ -->
+  <div id="modal-compose" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-label="Compose reply">
+    <div class="compose-card">
+      <div class="mail-detail-from compose-head">
+        <div class="avatar-circle" id="compose-avatar"></div>
+        <div class="mail-detail-sender">
+          <h2 id="compose-subject"></h2>
+          <dl class="mail-detail-meta" id="compose-meta"></dl>
+        </div>
+      </div>
+      <div id="compose-body" class="compose-body" contenteditable="true" tabindex="0" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Reply message — tap or press any key to type it out"><span class="revealed"></span><span class="type-cursor" aria-hidden="true"></span><span class="ghost"></span></div>
+      <div class="compose-hint" id="compose-hint">Press any key to type your reply…</div>
+      <div class="compose-attach-row">
+        <button class="attach-btn" id="compose-attach-btn" type="button">📎 Attach file</button>
+        <div class="attachment-chip hidden" id="compose-attachment-chip"></div>
+        <div class="attach-popover hidden" id="attach-popover"></div>
+      </div>
+      <button class="btn btn-send" id="btn-send-mail" disabled>Send</button>
+    </div>
+  </div>
+
+  <div id="modal-reward" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="reward-title">
+    <div class="modal-card reward-card">
+      <div class="reward-confetti" id="reward-confetti" aria-hidden="true"></div>
+      <div id="reward-card-body"></div>
+      <button class="btn btn-accept" id="btn-reward-collect">Collect</button>
+    </div>
+  </div>
+
+  <!-- LEVEL UP TOAST -->
+  <div id="toast-levelup" class="toast hidden"></div>
+
+  <div id="modal-delivery" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-label="Store delivery">
+    <div class="modal-card store-delivery"><div id="delivery-truck" aria-hidden="true">&#128666;</div><h2 id="delivery-message" role="status">Shipping...</h2><button class="btn btn-accept" id="delivery-continue">Open wardrobe</button></div>
+  </div>
+
+  <!-- ============ COSMETIC PREVIEW MODAL (mock desktop) ============ -->
+  <div id="modal-cosmetic-preview" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-label="Cosmetic preview">
+    <div class="modal-card cosmetic-preview-card">
+      <button class="preview-close" id="cosmetic-preview-close" aria-label="Close preview">✕</button>
+      <div class="cosmetic-preview-mockup" id="cosmetic-preview-mockup">
+        <div class="mockup-icons" id="mockup-icons"></div>
+        <div class="mockup-decor" id="mockup-decor"></div>
+      </div>
+      <div class="cosmetic-preview-info">
+        <div class="cosmetic-preview-badge" id="cosmetic-preview-rarity"></div>
+        <h3 id="cosmetic-preview-name"></h3>
+        <div class="cosmetic-preview-status" id="cosmetic-preview-status"></div>
+        <button class="btn btn-accept hidden" id="cosmetic-preview-equip">Equip</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+
+<script src="js/config.js"></script>
+<script src="js/text.js"></script>
+<script src="js/db.js"></script>
+<script src="js/wcag.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/ui-helpers.js"></script>
+<script src="js/level-edits.js"></script>
+<script src="js/freelance-levels.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/cosmetics.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/grading.js"></script>
+<script src="js/editor.js"></script>
+<script src="js/mail.js"></script>
+<script src="js/piko.js"></script>
+<script src="js/maker.js"></script>
+<script src="js/client-sites.js"></script>
+<script src="js/credits.js"></script>
+<script src="js/app.js"></script>
+<script src="js/guidebook.js"></script>
+<script src="js/practice.js"></script>
+<script>document.addEventListener('contextmenu', e => { if(!e.target.closest('input,textarea,[contenteditable="true"]')) e.preventDefault(); }); /* no browser right-click menu (text boxes keep it for paste) */</script>
+</body>
+</html>

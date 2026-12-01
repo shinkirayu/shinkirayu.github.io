@@ -1,0 +1,139 @@
+<!doctype html>
+<!-- Design harness (not shipped, not committed): the real UI with the Tauri bridge faked by sample data.
+     http://localhost:5173/mock.html?p=/relaunch -->
+<html lang="en">
+<head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>Kirayu Tracker (demo)</title>  <script type="module" crossorigin src="./assets/index-v54qhKjn.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/rolldown-runtime-BCiCTKAo.js">
+  <link rel="modulepreload" crossorigin href="./assets/react-D2YmWxFb.js">
+  <link rel="modulepreload" crossorigin href="./assets/jsx-runtime-BB9-612F.js">
+  <link rel="modulepreload" crossorigin href="./assets/useQuery-CZhjFCXL.js">
+  <link rel="modulepreload" crossorigin href="./assets/mutation-u1De95bP.js">
+  <link rel="modulepreload" crossorigin href="./assets/pocketbase-R5TZo4Ob.js">
+  <link rel="modulepreload" crossorigin href="./assets/format-DfqpRPVg.js">
+  <link rel="stylesheet" crossorigin href="./assets/index-DQcz6v3W.css">
+</head>
+<body>
+<div id="root"></div>
+<script>
+const now = Date.now();
+const b64 = (o) => btoa(JSON.stringify(o)).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
+const token = `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ id: "demouser0000001", type: "auth", collectionId: "_pb_users_auth_", exp: Math.floor(now / 1000) + 86400 })}.sig`;
+localStorage.setItem("pocketbase_auth", JSON.stringify({ token, record: { id: "demouser0000001", email: "demo@kirayu.dev", collectionName: "users", collectionId: "_pb_users_auth_", verified: true } }));
+const names = ["KrakenLure01","KrakenLure02","KrakenLure03","KrakenKiller","FarmAlt_77","SeaBeastHunter","DropBoy_12","Rayleigh_Farm","Mihawk_Alt","BuddhaHolder","GuraStash","MaguStash"];
+const rows = names.map((u, i) => ({
+  userId: 1000 + i, username: u, auto: true, placeId: "1730877806", jobId: "", liveJobId: "", online: i % 5 !== 3, disconnected: i === 3,
+  lastSeen: now - (i % 5 === 3 ? 400000 : 3000 + i * 900), currentPlaceId: i % 5 === 3 ? "" : "1730877806", pid: i % 5 === 3 ? null : 12000 + i,
+  memMb: i % 5 === 3 ? null : 900 + i * 37, cpu: i % 5 === 3 ? null : 4 + i, launching: i === 8, lastLaunch: now - 600000,
+  captcha: i === 6 ? { status: "captcha", version: "v1", at: now - 7200000 } : i === 9 ? { status: "invalid", reason: "moderated", at: now - 3600000 } : { status: "clear", at: now - 3600000 },
+  paused: i === 10, pausedReason: "", configId: i < 4 ? "c2" : null,
+}));
+const state = {
+  host: "DESKTOP-KIRA",
+  settings: { thresholdSec: 60, cooldownSec: 120, restartEveryMin: 0, memRestartMb: 2500, autoUpdate: true, adCloser: true, autoexecMode: "single", defaultPlaceId: "1730877806", pcName: "Main PC",
+    optimizer: { enabled: true, fpsCap: 10, lowGraphics: true, lightRendering: true, efficiency: true, trimMinutes: 5 }, startOnBoot: false, defaultConfigId: "c1",
+    configs: [{ id: "c1", name: "GPO farm", placeId: "1730877806", server: "public", lowPlayers: true, fpsCap: 10, scriptCount: 3 }, { id: "c2", name: "Kraken batch", placeId: "1730877806", server: "private", lowPlayers: false, fpsCap: 10, scriptCount: 5 }] },
+  queue: { running: true, current: 1008, pass: 3, results: { 1000: "skipped", 1001: "skipped", 1003: "failed", 1006: "captcha" }, errors: { 1003: "Roblox did not start in time" }, holds: {}, waiting: "" },
+  autoexec: { path: "C:\\Users\\shink\\AppData\\Local\\Volt\\autoexec\\kirayu.lua", mode: "single", files: [], removed: [], library: [], writtenAt: now - 120000, moved: [], failed: [], error: null },
+  scriptErrors: [], ends: [{ at: now - 900000, userId: 1003, username: "KrakenKiller", kind: "disconnect", reason: "Lost connection", livedSec: 5400, placeId: "1730877806" }, { at: now - 1500000, userId: 1005, username: "SeaBeastHunter", kind: "memory", reason: "Over 2500 MB", livedSec: 9000, placeId: "1730877806" }],
+  usage: { clients: 10, commitMb: 11800, avgMb: 1180, maxMb: 1340 }, rows,
+};
+const captcha = { hasOpenRouterKey: true, hasWinCaptchaKey: true, hasZeroSolverKey: true, openRouterModel: "", openRouterReviewerModel: "", openRouterEffort: "low", v1Solver: "openrouter", v1SkipOn: true, v1SkipAfter: 5, solveSlots: 2, launchDelaySec: 30, proxyCount: 2, v2Solver: "helper", hasProxy: true, proxyHost: "gw.dataimpulse.com", useProxy: true };
+const solve = { incoming: [{ userId: 2001, username: "FarmPC2_Alt", version: "v2", pc: "Farm PC 2", local: false }], missing: 1, listening: true, running: true, current: 1006, step: "Solving round 2 of 4",
+  rows: [{ userId: 1006, username: "DropBoy_12", captcha: { status: "captcha", version: "v1", at: now - 7200000 }, attempts: 1, result: null }, { userId: 1009, username: "BuddhaHolder", captcha: { status: "captcha", version: "v2", at: now }, attempts: 0, result: null }, { userId: 1011, username: "MaguStash", captcha: { status: "clear", at: now }, attempts: 1, result: { status: "solved", message: "Passed in 3 rounds" } }],
+  helper: true, helpers: [{ slot: 0, running: true, message: "Round 2: answer 1 (0.88)" }, { slot: 1, running: false, message: "Paused. F8 resumes; F9 exits." }], installing: false, proxyTest: false, log: ["[slot 1] DropBoy_12: joined, challenge v1", "[slot 1] round 1: answer 3 (0.92)", "[slot 1] round 2: answer 1 (0.88)", "[slot 2] waiting for a free account"],
+  stats: { models: { "google/gemini-4-argon": { passed: 41, failed: 9, joinError: 2, unknown: 1 }, "google/gemini-3.8-flash": { passed: 12, failed: 6, joinError: 0, unknown: 0 } }, strategies: {}, review: { rounds: 30, reviewed: 12, changed: 3, savedInPassed: 2, keptInPassed: 9, cost: 0.048 }, stored: 480, learned: 212, mistakes: 31, candidateMistakes: 4, legacy: 0, requests: 860, cost: 3.71, unknownCost: 0, promptVersion: "v7" } };
+const fixtures = {
+  "relaunch:state": state, "relaunch:alertsStatus": { set: true, tail: "a1b2", panicHotkey: "Ctrl+Shift+F12" }, "relaunch:configs": state.settings.configs.map((c) => ({ ...c, privateLink: "", scripts: [] })),
+  "captcha:settings": captcha, "captcha:credits": 4.12, "captcha:winCaptchaBalance": 7.5, "captcha:zeroSolverBalance": 2.31, "solveQueue:state": solve,
+  "altAccounts:list": rows.map((r) => ({ userId: r.userId, username: r.username, alias: "", description: "", group: "Batch A", tags: [], captcha: r.captcha, hasPassword: false, addedAt: now })), "altAccounts:tags": [], "sync:getToken": "", "sync:autoState": { error: "", at: now }, "updater:state": { status: "current", current: "0.1.0", version: "", percent: 0, error: "", packaged: true },
+  "server:status": { connected: true, managed: true, tunnelOpen: true, directoryFound: true, tunnelWanted: true, lanUrls: [], error: "", serverDir: "" },
+  "window:is-maximized": false, "marketplace:credential-status": {}, "farm:others": [{ pc: "Farm PC 2", online: ["a"], total: 8, rows: rows.slice(0, 8).map((r) => ({ userId: r.userId, username: r.username, status: "Online", lastSeen: now, configId: null, paused: false })), running: true, relaunchOn: true, os: "Windows 11 Pro", version: "0.1.0", startedAt: now - 3600000, agent: true, scriptErrors: [], remoteControl: null, streamAddrs: [], sysinfo: null, at: now - 5000 }, { pc: "Farm PC 3", online: [], total: 6, rows: rows.slice(0, 6).map((r) => ({ userId: r.userId, username: r.username, status: "Offline", lastSeen: now - 21600000, configId: null, paused: false })), running: false, relaunchOn: false, os: "Windows 10", version: "0.1.0", startedAt: now - 30000000, agent: true, scriptErrors: [], remoteControl: null, streamAddrs: [], sysinfo: null, at: now - 21600000 }], "farm:status": {},
+};
+// mock_market
+// Sample marketplace data for the design harness (auto pricing, auto deliver).
+const hist = (mins, action, fruit, from, to, reason) => ({ at: now - mins * 60000, action, fruit, from, to, reason, offerId: "o-" + fruit });
+const loop = {
+  enabled: true, intervalMin: 5, price: true, stock: true, list: true, trustedDays: 30,
+  guards: { outliers: true, twoSellers: true, approval: true, stepCap: true, typicalFloor: true, killSwitch: true, failStop: true },
+  clearOn: false, clearCap: 20, clearBack: 10, clearPct: 10, running: true, busy: false, nextAt: now + 192000, failedRuns: 0,
+  lastRun: { at: now - 108000, restocked: 3, listed: 0, changed: 4, held: 1, blocked: 0, error: "" },
+  pending: [{ offerId: "o-Dragon", fruit: "Dragon", from: 18.4, to: 13.9, rival: "x", rivalSeller: "FruitKing", rivalPrice: 13.91, at: now - 600000 }],
+  history: [
+    hist(2, "changed", "Venom", 4.2, 4.09, "0.01 under BloxMart (4.10)"), hist(2, "stock", "Pika", 5, 3, "tracked total"),
+    hist(7, "held", "Dragon", 18.4, 13.9, "a 24% drop waits for approval"), hist(12, "changed", "Magu", 1.05, 0.99, "0.01 under Ani-Blox (1.00)"),
+    hist(31, "paused", "Gura", 2, 0, "none left on usable accounts"), hist(46, "failed", "Leopard", 6.5, 6.2, "Eldorado answered 429"),
+  ],
+};
+const arow = (id, fruit, item, price, stock, avail, low, seller, target, extra = {}) => ({
+  offerId: id, title: `${fruit} | Grand Piece Online`, itemName: item, match: "fruit", fruit, categorized: true, state: "Active", available: avail, eldoradoStock: stock,
+  price, currency: "USD", lowest: low == null ? null : { price: low, seller, title: fruit, offerId: "r" + id }, ignored: [], filter: "trade",
+  target, wouldChange: target != null && Math.abs(target - price) > 0.001, minPrice: 0, autoPrice: true, autoStock: true, ...extra,
+});
+const snap = {
+  at: now - 108000, error: "",
+  rows: [
+    arow("o-Venom", "Venom Venom no Mi", "Venom", 4.09, 6, 6, 4.1, "BloxMart", 4.09),
+    arow("o-Pika", "Pika Pika no Mi", "Pika", 1.2, 3, 3, 1.15, "Ani-Blox", 1.14),
+    arow("o-Dragon", "Uo Uo no Mi, Model: Seiryu", "Dragon", 18.4, 2, 2, 13.91, "FruitKing", 13.9),
+    arow("o-Magu", "Magu Magu no Mi", "Magu", 0.99, 11, 11, 1.0, "Ani-Blox", 0.99),
+    arow("o-Gura", "Gura Gura no Mi", "Gura", 2, 0, 0, 1.8, "KingVon", 1.79, { state: "Paused" }),
+    arow("o-Leopard", "Neko Neko no Mi, Model: Leopard", "Leopard", 6.5, 4, 4, 6.21, "Stocky", 6.2),
+    arow("o-Pika2", "Pika Pika no Mi", "Pika", 1.3, 1, 3, 1.15, "Ani-Blox", null, { match: "duplicate" }),
+  ],
+  coverage: [
+    { fruit: "Venom Venom no Mi", rarity: "Legendary", id: "1", tracked: "Venom", stock: 6, offers: [{ offerId: "o-Venom", state: "Active", categorized: true, price: 4.09, stock: 6 }] },
+    { fruit: "Mera Mera no Mi", rarity: "Legendary", id: "2", tracked: null, stock: 0, offers: [] },
+  ],
+};
+const order = (stage, item, buyer, extra = {}) => ({ stage, item, buyer, at: now - Math.random() * 3600000, ...extra });
+const bot = {
+  metrics: { verified: 41, review: 1, pending: 1, retries: 3, averageMs: 7 * 60000 },
+  enabled: true, everySec: 15, delayMin: 1, delayMax: 3, server: "ZZRD7qCavm", servers: ["ZZRD7qCavm", "SECOND222"], running: true, busy: false,
+  auto: true, prewarm: true, cancelNoStock: true, pullLive: true, autoMark: true, sendProof: true, waitMin: 12, stayMin: 3, maxParallel: 2,
+  templates: { ask: "Reply with your Roblox USERNAME with @ in front, like @coolguy_2011", format: "", confirm: "Is this you? @{username}", notFound: "", retry: "", queued: "", proceed: "Join my private server…", wait: "", part: "", delivered: "Delivered!" },
+  lastRun: { at: now - 9000, handled: 2, error: "" },
+  orders: {
+    a1: order("needsYou", "Dragon Fruit | GPO", "S56N", { note: "Every account holding it has a captcha or an expired login", roblox: { userId: "7", username: "trolllens", displayName: "Troll" } }),
+    a2: order("waiting", "Venom Fruit | GPO", "KiraBuyer", { roblox: { userId: "8", username: "kirab", displayName: "Kira" }, job: { version: 2, server: "ZZRD7qCavm", fruit: "Venom", units: 1, buyer: "kirab", part: 0, parts: [{ username: "KrakenLure01", amount: 1, state: "hub" }], shots: [] } }),
+    a3: order("confirming", "Pika Fruit | GPO", "Zed", { note: "asked: Is this you? @zedd" }),
+    a4: order("review", "Leopard Fruit | GPO", "Mo", { roblox: { userId: "9", username: "mo", displayName: "Mo" }, note: "Roblox closed after the drop: check the trade", job: { version: 2, server: "SECOND222", fruit: "Leopard", units: 1, buyer: "mo", part: 0, parts: [{ username: "FarmAlt_77", amount: 1, state: "authorized" }], shots: [] } }),
+    a5: order("delivered", "Magu Fruit | GPO", "Lee", { roblox: { userId: "10", username: "lee", displayName: "Lee" } }),
+    a6: order("queued", "Gura Fruit | GPO", "Ann", { roblox: { userId: "11", username: "ann", displayName: "Ann" }, note: "Queued (number 1)" }),
+  },
+  log: [
+    { at: now - 60000, orderId: "a2", item: "Venom Fruit | GPO", buyer: "KiraBuyer", stage: "waiting", note: "KrakenLure01 is in the hub" },
+    { at: now - 300000, orderId: "a1", item: "Dragon Fruit | GPO", buyer: "S56N", stage: "needsYou", note: "Every account holding it has a captcha" },
+    { at: now - 900000, orderId: "a5", item: "Magu Fruit | GPO", buyer: "Lee", stage: "delivered", note: "picked up, proof sent" },
+  ],
+};
+const sales = { days: 7, from: now - 7 * 86400000, totals: { orders: 30, units: 34, revenue: 92.4, estimated: 2, unpriced: 0, revenuePerDay: 13.2, unitsPerDay: 4.9 },
+  fruits: [{ fruit: "Venom", orders: 9, units: 10, revenue: 41, estimated: 0, unpriced: 0, unitsPerDay: 1.4, revenuePerDay: 5.86, avgPrice: 4.1 }, { fruit: "Magu", orders: 12, units: 14, revenue: 14, estimated: 0, unpriced: 0, unitsPerDay: 2, revenuePerDay: 2, avgPrice: 1 }] };
+const inventory = [
+  { name: "Pika", stock: 3, fruit: true, aliases: [], autoList: true, autoPrice: true, autoStock: true, minPrice: 0, listingPrice: 0, hasPhoto: true, offerIds: ["o-Pika"], status: "listed", error: "", pendingCreate: false },
+  { name: "Mera", stock: 2, fruit: true, aliases: [], autoList: false, autoPrice: true, autoStock: true, minPrice: 0, listingPrice: 1.5, hasPhoto: false, offerIds: [], status: "", error: "Needs image", pendingCreate: false },
+];
+Object.assign(fixtures, {
+  "chatbot:state": bot,
+  "marketplace:eldorado-chrome-status": { running: true, captured: { eldorado: true, zeusx: false }, hidden: true }, "marketplace:browser-status": { created: false, visible: false },
+  "eldoradoAuto:loopState": loop, "eldoradoAuto:state": snap, "eldoradoAuto:scan": snap, "eldoradoAuto:settings": {}, "eldoradoAuto:sales": sales, "eldoradoAuto:relistPlan": [],
+  "gameflipAuto:loopState": { ...loop, pending: [] }, "gameflipAuto:state": { ...snap, inventory }, "gameflipAuto:scan": { ...snap, inventory }, "gameflipAuto:settings": {},
+});
+
+const realFetch = window.fetch.bind(window);
+window.fetch = async (input, init) => {
+  const url = String(input && input.url || input);
+  if (!url.includes("/api/")) return realFetch(input, init);
+  const json = (o) => new Response(JSON.stringify(o), { status: 200, headers: { "Content-Type": "application/json" } });
+  if (url.includes("auth-refresh")) return json({ token, record: JSON.parse(localStorage.getItem("pocketbase_auth")).record });
+  if (url.includes("/api/health")) return json({ code: 200, message: "API is healthy." });
+  return json({ page: 1, perPage: 200, totalItems: 0, totalPages: 1, items: [] });
+};
+window.__TAURI_INTERNALS__ = {
+  invoke: async (cmd, args) => { if (cmd !== "bridge_call") return 1; if (args.channel in fixtures) return fixtures[args.channel]; return null; },
+  transformCallback: () => 1, convertFileSrc: (s) => s, metadata: { currentWindow: { label: "main" }, currentWebview: { label: "main" } },
+};
+window.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener() {} };
+location.hash = (new URLSearchParams(location.search).get("p") || "/relaunch").replace(/^\/?/, "/");
+</script>
+</body>
+</html>

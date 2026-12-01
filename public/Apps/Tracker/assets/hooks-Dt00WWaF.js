@@ -1,0 +1,1 @@
+import{t as e}from"./useQuery-CZhjFCXL.js";import{r as t}from"./pocketbase-R5TZo4Ob.js";import{ut as n}from"./index-v54qhKjn.js";function r(){return e({queryKey:[`bl-accounts`],queryFn:()=>t.collection(`bl_accounts`).getFullList({sort:`-last_seen`}),refetchInterval:n.accounts})}var i=e=>Date.now()-new Date(e.last_seen).getTime()<18e4;export{r as n,i as t};

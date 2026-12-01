@@ -1,0 +1,1 @@
+function e(e){if(!e)return`never`;let t=Math.max(0,(Date.now()-new Date(e).getTime())/1e3);return t<10?`just now`:t<60?`${Math.floor(t)}s ago`:t<3600?`${Math.floor(t/60)}m ago`:t<86400?`${Math.floor(t/3600)}h ago`:`${Math.floor(t/86400)}d ago`}function t(e){return e?Date.now()-new Date(e).getTime()<18e4:!1}export{e as n,t};
