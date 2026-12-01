@@ -1,4 +1,4 @@
 [InternetShortcut]
-BaseURL=Browser
+BaseURL=FramelessApp
 IconFile=/Apps/cctv.png
-URL=https://shinkirayu.github.io/Apps/CCTV/
+URL=/Apps/CCTV/

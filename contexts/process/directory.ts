@@ -386,6 +386,27 @@ const directory: Processes = {
     preferProcessIcon: true,
     title: "Virtual x86",
   },
+  FramelessApp: {
+    backgroundColor: "#0b0e14",
+    Component: dynamic(() => import("components/apps/WebApp")),
+    defaultSize: {
+      height: 640,
+      width: 1000,
+    },
+    hideTitlebar: true,
+    icon: "/System/Icons/chromium.webp",
+    title: "App",
+  },
+  WebApp: {
+    backgroundColor: "#000",
+    Component: dynamic(() => import("components/apps/WebApp")),
+    defaultSize: {
+      height: 640,
+      width: 1000,
+    },
+    icon: "/System/Icons/chromium.webp",
+    title: "App",
+  },
   VideoPlayer: {
     autoSizing: true,
     backgroundColor: "#000",

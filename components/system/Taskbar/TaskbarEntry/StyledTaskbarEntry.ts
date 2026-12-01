@@ -13,7 +13,7 @@ const StyledTaskbarEntry = styled(motion.li)<StyledTaskbarEntryProps>`
   overflow: hidden;
   place-content: center;
   position: relative;
-  width: ${({ theme }) => theme.sizes.taskbar.entry.maxWidth};
+  width: 48px; /* Windows 10: one icon per app, no label */
 
   &::before {
     background-color: ${({ $foreground, $progress, theme }) =>
@@ -70,10 +70,11 @@ const StyledTaskbarEntry = styled(motion.li)<StyledTaskbarEntryProps>`
     align-items: center;
     display: flex;
     margin-bottom: ${({ theme }) => theme.sizes.taskbar.entry.borderSize};
-    margin-left: 4px;
+    justify-content: center;
     padding: 4px;
 
     figcaption {
+      display: none;
       color: ${({ theme }) => theme.colors.text};
       font-size: ${({ theme }) => theme.sizes.taskbar.entry.fontSize};
       margin: 0 4px;

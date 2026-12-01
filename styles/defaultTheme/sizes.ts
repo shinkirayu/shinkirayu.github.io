@@ -48,7 +48,7 @@ const sizes = {
     sideBar: {
       buttonHeight: 48,
       expandedWidth: "228px",
-      iconSize: "16px",
+      iconSize: "24px",
       width: 48,
     },
     size: 320,
@@ -66,7 +66,7 @@ const sizes = {
     entry: {
       borderSize: "2px",
       fontSize: "12px",
-      iconSize: "16px",
+      iconSize: "24px",
       maxWidth: "160px",
       peekControlsHeight: 36,
       peekImage: {

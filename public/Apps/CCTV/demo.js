@@ -12,11 +12,14 @@
     saveCams: async (list) => { cams = list.map((c, i) => ({ ...c, scene: c.scene ?? i % 4, hasPass: true })); },
     saveOrder: async (ids) => { cams.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)); },
     port: async () => 0,
-    win: () => {},
+    win: (a) => parent.postMessage({ kirayuWin: a }, "*"),     // the desktop window: min, max, close
     fullscreen: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}),
     onStatus: (f) => listeners.status.push(f),
     onFs: (f) => listeners.fs.push(f),
   };
+  // the grip (and a double-click on it) moves or maximises the desktop window, like the real window's drag area
+  addEventListener("mousedown", (e) => { if (e.button === 0 && e.target.closest(".grip")) { e.preventDefault(); parent.postMessage({ kirayuWin: "drag", x: e.clientX, y: e.clientY }, "*"); } });
+  addEventListener("dblclick", (e) => { if (e.target.closest(".grip")) parent.postMessage({ kirayuWin: "max" }, "*"); });
   document.addEventListener("fullscreenchange", () => emit("fs", !!document.fullscreenElement));
 
   // each stream comes up after a moment; now and then a camera drops and is found again, like the real app

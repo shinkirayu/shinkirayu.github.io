@@ -1,4 +1,4 @@
 [InternetShortcut]
-BaseURL=Browser
+BaseURL=WebApp
 IconFile=/Apps/eyecon.svg
-URL=https://shinkirayu.github.io/Apps/EyeCon/play.html
+URL=/Apps/EyeCon/play.html

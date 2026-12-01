@@ -1,4 +1,4 @@
 [InternetShortcut]
-BaseURL=Browser
+BaseURL=FramelessApp
 IconFile=/Apps/tracker.png
-URL=https://shinkirayu.github.io/Apps/Tracker/
+URL=/Apps/Tracker/

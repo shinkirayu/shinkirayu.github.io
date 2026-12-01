@@ -141,7 +141,7 @@ const TaskbarEntry: FC<TaskbarEntryProps> = ({ icon, id, title }) => {
         {...label(title, `${title} - 1 running window`)}
       >
         <figure>
-          <Icon alt="" imgSize={16} src={icon} />
+          <Icon alt="" imgSize={24} src={icon} />
           <figcaption>{title}</figcaption>
         </figure>
       </Button>

@@ -2,7 +2,7 @@
 <!-- Design harness (not shipped, not committed): the real UI with the Tauri bridge faked by sample data.
      http://localhost:5173/mock.html?p=/relaunch -->
 <html lang="en">
-<head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>Kirayu Tracker (demo)</title>  <script type="module" crossorigin src="./assets/index-v54qhKjn.js"></script>
+<head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>Kirayu Tracker</title>  <script type="module" crossorigin src="./assets/index-v54qhKjn.js"></script>
   <link rel="modulepreload" crossorigin href="./assets/rolldown-runtime-BCiCTKAo.js">
   <link rel="modulepreload" crossorigin href="./assets/react-D2YmWxFb.js">
   <link rel="modulepreload" crossorigin href="./assets/jsx-runtime-BB9-612F.js">
@@ -129,11 +129,16 @@ window.fetch = async (input, init) => {
   return json({ page: 1, perPage: 200, totalItems: 0, totalPages: 1, items: [] });
 };
 window.__TAURI_INTERNALS__ = {
-  invoke: async (cmd, args) => { if (cmd !== "bridge_call") return 1; if (args.channel in fixtures) return fixtures[args.channel]; return null; },
+  invoke: async (cmd, args) => { if (cmd !== "bridge_call") return 1; const w = /^window:(minimize|toggle-maximize|close)$/.exec(args.channel); if (w) { parent.postMessage({ kirayuWin: w[1] }, "*"); return null; } if (args.channel in fixtures) return fixtures[args.channel]; return null; },
   transformCallback: () => 1, convertFileSrc: (s) => s, metadata: { currentWindow: { label: "main" }, currentWebview: { label: "main" } },
 };
 window.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener() {} };
 location.hash = (new URLSearchParams(location.search).get("p") || "/relaunch").replace(/^\/?/, "/");
+</script>
+<style>.electron-drag-region{pointer-events:auto}</style>
+<script>
+addEventListener("mousedown", (e) => { if (e.button === 0 && e.target.closest(".electron-drag-region")) { e.preventDefault(); parent.postMessage({ kirayuWin: "drag", x: e.clientX, y: e.clientY }, "*"); } });
+addEventListener("dblclick", (e) => { if (e.target.closest(".electron-drag-region")) parent.postMessage({ kirayuWin: "toggle-maximize" }, "*"); });
 </script>
 </body>
 </html>
