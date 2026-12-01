@@ -52,7 +52,8 @@ const minifyJsFiles = (path) =>
       const stats = statSync(fullPath);
 
       if (stats.isDirectory()) {
-        minifyJsFiles(fullPath);
+        // the portfolio apps in public/Apps arrive already built and minified
+        if (fullPath !== join(OUT_PATH, "Apps")) minifyJsFiles(fullPath);
       } else if (extname(entry).toLowerCase() === ".js") {
         const js = readFileSync(fullPath);
         let { code: minifiedJs, error } = await minify(
